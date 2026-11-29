@@ -1,0 +1,120 @@
+name: Build PDF Viewer
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node kurulumu
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Uygulama dosyalarını oluştur
+        run: |
+          mkdir -p app
+          cd app
+
+          cat > package.json << 'EOF'
+          {
+            "name": "pdf-viewer",
+            "version": "1.0.0",
+            "description": "Basit PDF Goruntuleyici",
+            "author": "Hakan",
+            "main": "main.js",
+            "devDependencies": {
+              "electron": "^33.2.0",
+              "electron-builder": "^25.1.8"
+            },
+            "build": {
+              "appId": "com.hakan.pdfviewer",
+              "productName": "PDF Goruntuleyici",
+              "files": ["main.js", "package.json"],
+              "win": {
+                "target": "portable",
+                "artifactName": "PDF-Goruntuleyici.exe"
+              }
+            }
+          }
+          EOF
+
+          cat > main.js << 'EOF'
+          const { app, BrowserWindow, Menu, dialog } = require('electron');
+          const path = require('path');
+          const { pathToFileURL } = require('url');
+
+          let win;
+
+          function openPdf(file) {
+            win.loadURL(pathToFileURL(file).href);
+            win.setTitle(path.basename(file) + ' - PDF Goruntuleyici');
+          }
+
+          async function choose() {
+            const r = await dialog.showOpenDialog(win, {
+              filters: [{ name: 'PDF', extensions: ['pdf'] }],
+              properties: ['openFile']
+            });
+            if (!r.canceled && r.filePaths.length) openPdf(r.filePaths[0]);
+          }
+
+          app.whenReady().then(() => {
+            win = new BrowserWindow({ width: 1100, height: 800, title: 'PDF Goruntuleyici' });
+
+            Menu.setApplicationMenu(Menu.buildFromTemplate([
+              {
+                label: 'Dosya',
+                submenu: [
+                  { label: 'PDF Ac...', accelerator: 'CmdOrCtrl+O', click: choose },
+                  { type: 'separator' },
+                  { label: 'Cikis', role: 'quit' }
+                ]
+              },
+              {
+                label: 'Gorunum',
+                submenu: [
+                  { role: 'togglefullscreen', label: 'Tam Ekran' },
+                  { role: 'zoomIn', label: 'Yakinlastir' },
+                  { role: 'zoomOut', label: 'Uzaklastir' }
+                ]
+              }
+            ]));
+
+            const args = process.argv.slice(app.isPackaged ? 1 : 2);
+            const file = args.find(a => a.toLowerCase().endsWith('.pdf'));
+            if (file) {
+              openPdf(file);
+            } else {
+              const html = '<body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#222;color:#eee"><h2>Ctrl+O ile bir PDF ac</h2></body>';
+              win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+              choose();
+            }
+          });
+
+          app.on('window-all-closed', () => app.quit());
+          EOF
+
+      - name: Bağımlılıkları yükle
+        working-directory: app
+        run: npm install
+
+      - name: Derle (Windows exe)
+        working-directory: app
+        run: npx electron-builder --win portable --publish never
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Goruntuleyici
+          path: app/dist/PDF-Goruntuleyici.exe
+          if-no-files-found: error
