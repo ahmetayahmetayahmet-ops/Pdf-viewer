@@ -33,7 +33,7 @@ jobs:
           done
           ls app/www/fonts
 
-      - name: Proje ve web dosyalarını oluştur
+      - name: Proje ve paketler
         run: |
           mkdir -p app/www
           cd app
@@ -62,12 +62,39 @@ jobs:
           cp node_modules/tesseract.js-core/tesseract-core* www/tess/
           find node_modules/@tesseract.js-data/tur -name 'tur.traineddata.gz' -path '*best_int*' | head -1 | xargs -I{} cp {} www/tess/lang/
           ls -la www/tess www/tess/lang
+          for p in merriweather lora literata open-sans roboto noto-serif source-serif-4 atkinson-hyperlegible; do npm install --no-save "@fontsource/$p" || true; done
+          : > www/fonts.css
+          UR_LAT="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212"
+          UR_EXT="U+0100-02AF,U+1E00-1E9F,U+2020,U+20A0-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF"
+          for pair in merriweather:Merriweather lora:Lora literata:Literata open-sans:Open_Sans roboto:Roboto noto-serif:Noto_Serif source-serif-4:Source_Serif_4 atkinson-hyperlegible:Atkinson_Hyperlegible; do
+            id=${pair%%:*}; fam=$(echo ${pair#*:} | tr _ ' ')
+            for w in 400 700; do
+              for sub in latin latin-ext; do
+                src=node_modules/@fontsource/$id/files/$id-$sub-$w-normal.woff2
+                if [ -f "$src" ]; then
+                  cp "$src" www/fonts/
+                  if [ $sub = latin ]; then ur=$UR_LAT; else ur=$UR_EXT; fi
+                  echo "@font-face{font-family:'$fam';font-weight:$w;src:url(fonts/$id-$sub-$w-normal.woff2) format('woff2');unicode-range:$ur}" >> www/fonts.css
+                fi
+              done
+            done
+          done
+          for pair in LiberationSans:Liberation_Sans LiberationSerif:Liberation_Serif LiberationMono:Liberation_Mono Carlito:Carlito; do
+            id=${pair%%:*}; fam=$(echo ${pair#*:} | tr _ ' ')
+            echo "@font-face{font-family:'$fam';font-weight:400;src:url(fonts/$id-Regular.ttf)}" >> www/fonts.css
+            echo "@font-face{font-family:'$fam';font-weight:700;src:url(fonts/$id-Bold.ttf)}" >> www/fonts.css
+          done
+          ls www/fonts | head -50
 
+
+      - name: Arayüz dosyası 1/5
+        working-directory: app
+        run: |
           cat > www/index.html << 'EOF'
           <!DOCTYPE html>
           <html lang="tr"><head><meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-          <title>Okuyucu</title>
+          <title>Okuyucu</title><link rel="stylesheet" href="fonts.css">
           <style>
           :root{--bg:#f4f5f8;--cd:#fff;--tx:#1b1d24;--mu:#6b7280;--ac:#4f6bff}
           @media(prefers-color-scheme:dark){:root{--bg:#0f1117;--cd:#1a1d27;--tx:#e8eaf0;--mu:#9aa0ad}}
@@ -90,8 +117,8 @@ jobs:
           #row{display:flex;align-items:center;height:52px}
           #row button{width:48px;height:48px;font-size:22px}
           #ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-          #sb{display:none;gap:6px;padding:6px 10px 10px}
-          #sb input{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #8885;background:var(--bg);color:var(--tx)}
+          #sb{display:none;flex-direction:column;gap:6px;padding:6px 10px 10px}.r{display:flex;gap:6px;align-items:center}.r label{font-size:13px}#sb:not(.rm) #sr2,#sb:not(.rm) #sr5{display:none}#sr4{justify-content:space-between}#sr4 button,#sr5 button{flex:1}#cnt2{font-size:13px;opacity:.85}
+          #sb input:not([type=checkbox]){flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #8885;background:var(--bg);color:var(--tx)}
           #sb button{padding:6px 12px;background:var(--ac);color:#fff;border-radius:8px}
           #menu{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);right:8px;z-index:20;background:var(--cd);border-radius:14px;box-shadow:0 6px 24px #0007;min-width:230px;overflow:hidden}
           #menu button{display:block;width:100%;text-align:left;padding:14px 18px;font-size:16px}
@@ -156,32 +183,38 @@ jobs:
           #set .sw{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}#set .sw input{width:36px;height:30px;padding:0;border:0;background:none}
           #set .sw span{display:flex;gap:6px;flex-wrap:wrap}.s1{width:30px;height:30px;border-radius:50%!important;border:2px solid #8887!important;padding:0!important}
           .hl2{background:#ffe600;color:#000;border-radius:2px}.hl2.cur{background:#ff8c00}
+          
+          #ht{display:flex;gap:8px;overflow-x:auto;margin:8px 0}#ht button{padding:8px 14px;border-radius:18px;background:var(--cd);white-space:nowrap}#ht button.on{background:var(--ac);color:#fff}
+          #perm{display:none;background:var(--cd);border-radius:14px;padding:14px;margin:8px 0;line-height:1.5}#perm button{margin-top:8px;padding:10px 16px;border-radius:12px;background:var(--ac);color:#fff}
+          #dsc{font-size:13px;color:var(--mu);margin:4px 2px}
+          .box select{width:100%;padding:11px;border-radius:10px;border:1px solid #8885;background:var(--bg);color:var(--tx);margin-bottom:10px;font-size:16px}
+          
+          #edb.on{background:var(--ac);color:#fff;border-radius:12px}
+          .perr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#b00;font-size:14px}
           </style></head><body>
           <div id="home">
             <h1>📚 Okuyucu</h1>
             <input id="hs" placeholder="Dosya ara..." oninput="rec()">
             <div id="tl"><button onclick="scOpen()"><i>📷</i>Tara</button><button onclick="scOpen(1)"><i>🖼</i>Resimden PDF</button><button onclick="mgOpen()"><i>🧩</i>PDF birleştir</button></div>
             <div id="fc"><button class="on" onclick="fl(this,'all')">Tümü</button><button onclick="fl(this,'pdf')">PDF</button><button onclick="fl(this,'ofis')">Ofis</button><button onclick="fl(this,'kitap')">Kitap</button><button onclick="fl(this,'resim')">Resim</button></div>
-            <div id="rc"></div>
+            <div id="ht"><button class="on" id="t1" onclick="htab('dev')">📱 Telefon</button><button id="t2" onclick="htab('rec')">🕘 Son açılanlar</button><button onclick="fmOpen()">⚙ Dosya türleri</button><button onclick="devScan()">↻</button></div>
+            <div id="perm">Telefondaki dosyaları listelemek için <b>Tüm dosyalara erişim</b> izni gerekir.<br><button onclick="askAll()">İzin ver</button></div><div id="dsc"></div><div id="dv"></div><div id="rc"></div>
             <div id="emp">Henüz dosya yok.<br>Sağ alttaki <b>＋ Dosya aç</b> ile PDF, Word, Excel, PowerPoint, EPUB, resim ve daha fazlasını aç.</div>
-            <button id="fab" onclick="fmOpen()">＋ Dosya aç</button><input id="f" type="file" multiple hidden>
+            <button id="fab" onclick="fmPick()">📂 Başka yerden seç</button><input id="f" type="file" multiple hidden>
           </div>
-          <div id="top"><div id="row"><button onclick="bak()">←</button><div id="ttl"></div><button onclick="mn()">⋮</button></div>
-            <div id="sb"><input id="q" placeholder="Ara..." onkeydown="if(event.key=='Enter')sr()"><button onclick="sr()">Ara</button><button onclick="gh(-1)">◀</button><button onclick="gh(1)">▶</button></div></div>
+          <div id="top"><div id="row"><button onclick="bak()">←</button><div id="ttl"></div><button id="edb" onclick="edTog()">✏️</button><button onclick="mn()">⋮</button></div>
+            <div id="sb"><div class="r"><input id="q" placeholder="Ara..." onkeydown="if(event.key=='Enter')sr()"><button onclick="sr()">Ara</button></div><div class="r" id="sr2"><input id="q2" placeholder="Yeni metin"></div><div class="r" id="sr4"><button onclick="gh(-1)">◀ Geri</button><span id="cnt2"></span><button id="skp" onclick="gh(1)">Sonraki ▶</button></div><div class="r" id="sr5"><button class="pri" onclick="rone()">Değiştir</button><button onclick="rall()">Tümünü değiştir</button></div><div class="r"><label><input type="checkbox" id="r3"> Büyük/küçük harf</label><label><input type="checkbox" id="r4"> Türkçe karakter farkını yok say</label></div></div></div>
           <div id="menu"></div>
           <div id="doc"><div id="paper"></div></div>
           <div id="pdfv"></div>
           <div id="iv"><img id="im" alt=""></div>
           <div id="bk" class="ta"><div id="bkc"></div></div>
           <div id="stabs"></div><div id="pill"></div>
-          <div id="set"><button onclick="ch('fs',S.fs-1)">A−</button><button onclick="ch('fs',S.fs+1)">A+</button><button onclick="ch('th','a')">Açık</button><button onclick="ch('th','s')">Sepya</button><button onclick="ch('th','k')">Koyu</button><button onclick="ch('ff',S.ff=='serif'?'sans':'serif')">Yazı tipi</button><button onclick="ch('lh',S.lh-.1)">Satır −</button><button onclick="ch('lh',S.lh+.1)">Satır +</button><div class="sw">Sayfa <span id="sw1"></span><input type="color" id="c1" onchange="ch('bg',this.value)"></div><div class="sw">Yazı <span id="sw2"></span><input type="color" id="c2" onchange="ch('fg',this.value)"></div></div>
+          <div id="set"><button onclick="ch('fs',S.fs-1)">A−</button><button onclick="ch('fs',S.fs+1)">A+</button><button onclick="ch('th','a')">Açık</button><button onclick="ch('th','s')">Sepya</button><button onclick="ch('th','k')">Koyu</button><button onclick="ffOpen()">Yazı tipi</button><button onclick="ch('lh',S.lh-.1)">Satır −</button><button onclick="ch('lh',S.lh+.1)">Satır +</button><div class="sw">Sayfa <span id="sw1"></span><input type="color" id="c1" onchange="ch('bg',this.value)"></div><div class="sw">Yazı <span id="sw2"></span><input type="color" id="c2" onchange="ch('fg',this.value)"></div></div>
           <div id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="pgl"></div></div>
           
           <div id="fm" class="dlg"><div class="box"><h3>Dosya türleri</h3><div id="fmb" onchange="fmCnt()"></div>
-           <div class="bt"><button onclick="fmAll(true)">Tümü</button><button onclick="fmAll(false)">Hiçbiri</button><button class="pri" id="fmgo" onclick="fmGo()">Dosya seç</button></div></div></div>
-          <div id="rp" class="dlg"><div class="box"><h3>🔁 Bul &amp; Değiştir</h3><input type="text" id="r1" placeholder="Aranan"><input type="text" id="r2" placeholder="Yeni metin">
-           <label><input type="checkbox" id="r3"> Büyük/küçük harfe duyarlı</label><br><label><input type="checkbox" id="r4"> Türkçe karakterleri yok say (s=ş, g=ğ, i=ı)</label>
-           <div class="bt"><button onclick="$('rp').style.display='none'">Vazgeç</button><button class="pri" onclick="rgo()">Hepsini değiştir</button></div></div></div>
+           <div class="bt"><button onclick="fmAll(true)">Tümü</button><button onclick="fmAll(false)">Hiçbiri</button><button class="pri" id="fmgo" onclick="fmGo()">Uygula</button></div></div></div>
           <div id="sv" class="dlg"><div class="box"><h3>Kaydet</h3><div class="bt" style="flex-direction:column">
            <button onclick="scSave('pdf')">📄 PDF</button><button onclick="scSave('spdf')">🔎 PDF (aranabilir, OCR)</button><button onclick="scSave('jpg')">🖼 JPG (her sayfa ayrı)</button>
            <button onclick="scSave('ocr')">🔤 Metne çevir (OCR) → TXT / Word / Excel</button><button onclick="$('sv').style.display='none'">Vazgeç</button></div></div></div>
@@ -196,6 +229,14 @@ jobs:
            <div id="scf"><button data-f="orig" onclick="scF('orig')">Orijinal</button><button data-f="mag" onclick="scF('mag')">Sihirli</button><button data-f="gray" onclick="scF('gray')">Gri</button><button data-f="bw" onclick="scF('bw')">Siyah-Beyaz</button></div>
            <div id="cam"><label for="gf">🖼</label><input id="gf" type="file" accept="image/*" multiple hidden><button id="shot" onclick="shot()"></button><button onclick="scDone()">✔ <span id="cnt">0</span></button></div>
            <div id="edt"><button onclick="scNav(-1)">◀</button><button onclick="scRot()">↻</button><button id="crb" onclick="scCrop()">✂ Kırp</button><button onclick="scAdd()">＋</button><button onclick="scNav(1)">▶</button><button onclick="$('sv').style.display='flex'">💾</button></div></div>
+          
+          <div id="ff" class="dlg"><div class="box"><h3>Yazı tipi</h3><div id="ffl"></div><div class="bt"><button onclick="$('ff').style.display='none'">Kapat</button></div></div></div>
+          <div id="at" class="dlg"><div class="box"><h3>✏️ Yazı ekle</h3><textarea id="atx" rows="3" placeholder="Yazı..."></textarea>
+           <select id="atf"><option value="LiberationSans">Liberation Sans (Arial)</option><option value="LiberationSerif">Liberation Serif (Times)</option><option value="LiberationMono">Liberation Mono (Courier)</option><option value="Carlito">Carlito (Calibri)</option></select>
+           <div class="bt"><input type="number" id="ats" value="12" min="4" max="120" style="width:80px;padding:10px;border-radius:10px;border:1px solid #8885"><input type="color" id="atc" value="#000000" style="width:54px;height:44px;border:0;background:none"><label><input type="checkbox" id="atb"> Kalın</label><label><input type="checkbox" id="ati"> İtalik</label></div>
+           <div class="bt"><button onclick="$('at').style.display='none'">Vazgeç</button><button class="pri" onclick="atGo()">Ekle</button></div></div></div>
+          
+          <div id="ed" class="dlg"><div class="box"><h3 id="edt">Düzenle</h3><textarea id="edx" rows="5"></textarea><div class="bt"><button onclick="$('ed').style.display='none'">Vazgeç</button><button class="pri" onclick="edGo()">Uygula</button></div></div></div>
           <div id="info"></div>
           <script src="pdf.min.js"></script><script src="mammoth.js"></script><script src="xlsx.js"></script><script src="jszip.js"></script><script src="pdflib.js"></script><script src="fontkit.js"></script><script src="tesseract.js"></script>
           <script>
@@ -261,6 +302,12 @@ jobs:
                 if(fl)ims[m].setAttribute('src','data:image/jpeg;base64,'+await fl.async('base64'))}
               out+='<section style="margin-bottom:2em">'+doc.body.innerHTML+'</section>';
               $('info').textContent='Bölüm '+(k+1)+'/'+rs.length;
+          EOF
+
+      - name: Arayüz dosyası 2/5
+        working-directory: app
+        run: |
+          cat >> www/index.html << 'EOF'
             }
             return out;
           }
@@ -361,7 +408,7 @@ jobs:
           function col(x){return COL[x]||(IMG.test(x)?'#14a3b8':'#6b7280')}
           new MutationObserver(function(){if($('info').textContent){clearTimeout(ti);ti=setTimeout(function(){$('info').textContent=''},2600)}}).observe($('info'),{childList:true});
 
-          function ap(){$('bk').className='t'+S.th;$('bk').style.background=S.bg||'';$('bk').style.color=S.fg||'';var c=$('bkc');c.style.fontSize=S.fs+'px';c.style.fontFamily=S.ff=='serif'?'Georgia,serif':'sans-serif';c.style.lineHeight=S.lh;LS.s=JSON.stringify(S)}
+          function ap(){$('bk').className='t'+S.th;$('bk').style.background=S.bg||'';$('bk').style.color=S.fg||'';var c=$('bkc');c.style.fontSize=S.fs+'px';c.style.fontFamily=S.ff=='serif'?'Georgia,serif':S.ff=='sans'?'sans-serif':S.ff;c.style.lineHeight=S.lh;LS.s=JSON.stringify(S)}
           function ch(k,v){var f=bn>1?bp/(bn-1):0;if(k=='fs')v=Math.max(12,Math.min(40,v));if(k=='lh')v=Math.max(1.2,Math.min(2.4,v));if(k=='th'){delete S.bg;delete S.fg}S[k]=v;ap();if(mode=='book')bkLay(f)}
           ap();
 
@@ -371,7 +418,7 @@ jobs:
             hideAll();$('home').style.display='none';
             if(m=='doc'||m=='sheet')$('doc').style.display='block';else if(m=='pdf')$('pdfv').style.display='block';else if(m=='img')$('iv').style.display='flex';else if(m=='book')$('bk').style.display='block';
             $('pill').style.display=m=='pdf'?'block':'none';$('stabs').style.display=m=='sheet'?'flex':'none';
-            $('ttl').textContent=cur?cur.n:'';ui(m!='book');window.scrollTo(0,0)}
+            $('ttl').textContent=cur?cur.n:'';ui(m!='book');$('edb').style.display=m=='img'?'none':'inline-block';editMode=0;$('edb').classList.remove('on');window.scrollTo(0,0)}
           function ui(v){$('top').style.display=v?'block':'none';$('bb').style.display=(mode=='book'&&v)?'flex':'none';if(!v){$('set').style.display='none';$('menu').style.display='none'}}
           function home(){mode='';pdf=null;hideAll();$('home').style.display='block';document.querySelectorAll('.hl').forEach(function(e){e.remove()});speechSynthesis.cancel();sp=0;rec();scrollTo(0,0)}
           window.onpopstate=function(){if(mode)home()};
@@ -381,7 +428,7 @@ jobs:
           function fl(b,c){flt=c;document.querySelectorAll('#fc button').forEach(function(x){x.classList.toggle('on',x==b)});rec()}
           async function rsave(f,k){if(f.size>6e7)return;var x=f.name.split('.').pop().toLowerCase(),a=JSON.parse(LS.rc||'[]').filter(function(y){return y.k!=k});a.unshift({k:k,n:f.name,x:x,d:Date.now()});
             while(a.length>20){var o=a.pop();try{dbd(o.k)}catch(e){}}LS.rc=JSON.stringify(a);try{await dbs(k,f)}catch(e){}}
-          function rec(){var a=JSON.parse(LS.rc||'[]'),q=($('hs').value||'').toLowerCase(),r=$('rc');r.innerHTML='';
+          function recOld(){var a=JSON.parse(LS.rc||'[]'),q=($('hs').value||'').toLowerCase(),r=$('rc');r.innerHTML='';
             a=a.filter(function(x){x.x=x.x||x.n.split('.').pop().toLowerCase();return(flt=='all'||cat(x.x)==flt)&&x.n.toLowerCase().indexOf(q)>-1});
             $('emp').style.display=a.length?'none':'block';
             a.forEach(function(x){var d=document.createElement('div');d.className='it';
@@ -393,11 +440,11 @@ jobs:
           /* Dosya açma */
           
           async function op(f,keep){
-            if(!f)return;$('info').textContent='Yükleniyor...';key=f.name+f.size;pdf=null;if(!keep){hist=[];rsave(f,key)}
+            if(!f)return;$('info').textContent='Yükleniyor...';var ok0=key;key=f.name+f.size;pdf=null;if(keep){['q','p','d'].forEach(function(p0){if(LS[p0+ok0]!=null)LS[p0+key]=LS[p0+ok0]})}else{hist=[];rsave(f,key)}
             var x=f.name.split('.').pop().toLowerCase();cur={n:f.name,x:x};
             try{var buf=await f.arrayBuffer();curBuf=buf.slice(0);
               if(IMG.test(x)){img(f)}
-              else if(x=='pdf'){pdf=await pdfjsLib.getDocument({data:buf,cMapUrl:'cmaps/',cMapPacked:true,standardFontDataUrl:'standard_fonts/'}).promise;zoom=1;PT=[];show('pdf');await build()}
+              else if(x=='pdf'){pdf=await openPdf(buf);zoom=1;PT=[];show('pdf');await build()}
               else{var h=await toHtml(x,buf);
                 if(BK.indexOf(x)>-1){$('bkc').innerHTML=h;show('book');bkLay(+LS['p'+key]||0)}
                 else{$('paper').innerHTML=h;$('paper').style.zoom=1;dz=1;
@@ -454,7 +501,7 @@ jobs:
           function img(f){var im=$('im');im.onload=function(){T={x:0,y:0,s:1};ap2()};im.src=URL.createObjectURL(f);show('img')}
           function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
           function mid(t){return[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2]}
-          function tgt(e){return e.target.closest&&e.target.closest('#top,#menu,#bb,#set,#stabs,#pill,#sb')}
+          function tgt(e){return e.target.closest&&e.target.closest('#top,#menu,#bb,#set,#stabs,#pill,#sb,.dlg,.ov')}
           document.addEventListener('touchstart',function(e){if(!mode||tgt(e))return;var t=e.touches;
             if(t.length==2){g.d=dist(t);g.m=mid(t);g.s=1;g.p=1;g.T=Object.assign({},T);g.mv=9}
             else{g.x=t[0].clientX;g.y=t[0].clientY;g.t=Date.now();g.mv=0;g.dead=0;g.o=Object.assign({},T)}},{passive:true});
@@ -472,15 +519,23 @@ jobs:
             if(g.p&&e.touches.length<2){g.p=0;g.mv=9;g.dead=1;
               if(mode=='pdf'){$('pw').style.transform='';setZ(zoom*g.s,g.m[0],g.m[1])}
               else if(mode=='img'){if(T.s<1){T={x:0,y:0,s:1};ap2()}}
+          EOF
+
+      - name: Arayüz dosyası 3/5
+        working-directory: app
+        run: |
+          cat >> www/index.html << 'EOF'
               else if(mode!='book'){$('paper').style.transform='';zdoc(dz*g.s,g.m[0],g.m[1])}
               return}
             if(e.touches.length)return;var c=e.changedTouches[0];
-            if(mode=='book'){var dx=c.clientX-g.x,dy=c.clientY-g.y;
+            if(mode=='book'){if(editMode&&!g.mv&&Date.now()-g.t<300){edTap(c.clientX,c.clientY);return}var dx=c.clientX-g.x,dy=c.clientY-g.y;
               if(Math.abs(dx)>60&&Math.abs(dy)<90){bgo(dx<0?1:-1)}
               else if(!g.mv&&Date.now()-g.t<300){var xx=c.clientX/innerWidth;
                 if($('set').style.display=='flex')$('set').style.display='none';
                 else if(xx<.3)bgo(-1);else if(xx>.7)bgo(1);else ui($('bb').style.display!='flex')}
               return}
+            if(editMode&&!g.mv&&Date.now()-g.t<250&&(mode=='pdf'||mode=='doc'||mode=='sheet')){edTap(c.clientX,c.clientY);return}
+            if(!g.mv&&Date.now()-g.t<250&&mode=='pdf'&&addMode){addMode=0;placeAt(c.clientX,c.clientY);return}
             if(!g.mv&&Date.now()-g.t<250){var n=Date.now();
               if(n-(g.lt||0)<320){g.lt=0;var x=c.clientX,y=c.clientY;
                 if(mode=='pdf')setZ(zoom>1.2?1:2.5,x,y);
@@ -517,20 +572,20 @@ jobs:
           /* ===== Menü ===== */
           function canRep(x){return['pdf','docx','pptx','xlsx','epub','txt','md','csv','html','htm','fb2'].indexOf(x)>-1}
           function mn(){var m=$('menu'),it=[],x=cur&&cur.x;
-            if(mode=='pdf')it=[['📖 Kitap modu (metni akıt)',flow],['🗂 Sayfaları düzenle',pgs],['🌙 Gece modu',nt],['🔢 Sayfaya git',function(){$('pill').click()}],['🔍 Ara',ts]];
+            if(mode=='pdf')it=[['📖 Kitap modu (metni akıt)',flow],['✏️ Yazı ekle',addOn],['🗂 Sayfaları düzenle',pgs],['🌙 Gece modu',nt],['🔢 Sayfaya git',function(){$('pill').click()}],['🔍 Ara',ts]];
             else if(mode=='book')it=[['Aa Yazı ayarları',function(){ui(true);$('set').style.display='flex'}],[sp?'⏹ Okumayı durdur':'🔊 Sesli oku',tts],['🔍 Ara',ts]].concat(pdf?[['📄 PDF görünümü',async function(){show('pdf');await build()}]]:[]);
             else if(mode=='doc'||mode=='sheet')it=[['↔ Ekrana sığdır',fit],['➕ Yakınlaştır',function(){zdoc(dz*1.25)}],['➖ Uzaklaştır',function(){zdoc(dz/1.25)}],[sp?'⏹ Okumayı durdur':'🔊 Sesli oku',tts],['🔍 Ara',ts]];
             else if(mode=='img')it=[['↺ Ekrana sığdır',function(){T={x:0,y:0,s:1};ap2()}]];
-            if(mode!='img'&&canRep(x))it.unshift(['🔁 Bul & Değiştir',rdlg]);
+            if(mode!='img'&&canRep(x)&&!(x=='pdf'&&mode=='book'))it.unshift(['🔁 Bul & Değiştir',rdlg]);
             if(mode!='img'&&curBuf){it.push(['💾 Kaydet',kaydet],['📤 Paylaş',paylas]);if(hist.length)it.push(['↶ Geri al',geriAl])}
             if(m.style.display=='block'){m.style.display='none';return}
             m.innerHTML='';it.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.onclick=function(){m.style.display='none';a[1]()};m.appendChild(b)});m.style.display='block'}
 
           /* ===== Dosya türü kutucukları + çoklu seçim ===== */
           var EXTS=['pdf','docx','xlsx','xls','csv','pptx','epub','fb2','txt','md','rtf','odt','ods','html','jpg','jpeg','png','webp','gif','bmp','svg','cbz'];
-          var SEL=JSON.parse(LS.sel||'null')||EXTS.slice();
+          var SEL=JSON.parse(LS.sel2||'null')||['pdf','docx','xlsx','xls','csv','pptx','epub','fb2','txt','rtf','odt','ods','cbz'];
           function fmOpen(){var b=$('fmb');b.innerHTML='';EXTS.forEach(function(x){var l=document.createElement('label');l.innerHTML='<input type="checkbox" data-x="'+x+'"'+(SEL.indexOf(x)>-1?' checked':'')+'> '+x.toUpperCase();b.appendChild(l)});$('fm').style.display='flex';fmCnt()}
-          function fmCnt(){SEL=[].map.call(document.querySelectorAll('#fmb input:checked'),function(i){return i.dataset.x});LS.sel=JSON.stringify(SEL);$('fmgo').textContent='Dosya seç ('+SEL.length+' tür)'}
+          function fmCnt(){SEL=[].map.call(document.querySelectorAll('#fmb input:checked'),function(i){return i.dataset.x});LS.sel2=JSON.stringify(SEL);$('fmgo').textContent='Uygula ('+SEL.length+' tür)'}
           function fmAll(v){document.querySelectorAll('#fmb input').forEach(function(i){i.checked=v});fmCnt()}
           function fmGo(){if(!SEL.length){$('info').textContent='En az bir tür işaretle';return}
             var a=[];SEL.forEach(function(x){a.push('.'+x);if(MM[x])a.push(MM[x])});
@@ -594,7 +649,7 @@ jobs:
                 if(cu&&i.x-cu.x1>1.5*cu.sz){sg.push(cu);cu=null}
                 if(!cu)cu={parts:[],text:'',x0:i.x,y:i.y,sz:i.sz,it:i,x1:i.x};
                 if(cu.text&&i.x-cu.x1>.15*cu.sz&&!/\s$/.test(cu.text)&&!/^\s/.test(fx(i.str)))cu.text+=' ';
-                cu.parts.push({o:cu.text.length,l:fx(i.str).length,x:i.x,w:i.width});cu.text+=fx(i.str);cu.x1=i.x+i.width;cu.sz=Math.max(cu.sz,i.sz);if(i.width>cu.it.width)cu.it=i});
+                cu.parts.push({o:cu.text.length,l:fx(i.str).length,x:i.x,w:i.width,f:i.fontName});cu.text+=fx(i.str);cu.x1=i.x+i.width;cu.sz=Math.max(cu.sz,i.sz);if(i.width>cu.it.width)cu.it=i});
               if(cu)sg.push(cu)});
             return sg}
           function paras(sg,pv){if(!sg.length)return[];
@@ -681,6 +736,12 @@ jobs:
           function mgOpen(){MG=[];mgR();$('mg').style.display='flex'}
           $('mgi').onchange=async function(e){for(var f of [].slice.call(e.target.files))MG.push({n:f.name,b:await f.arrayBuffer(),x:f.name.split('.').pop().toLowerCase()});e.target.value='';mgR()};
           function mgR(){$('mgl').innerHTML=MG.map(function(m,i){return '<div class="it"><div class="bd" style="background:'+col(m.x)+'">'+esc(m.x.toUpperCase().slice(0,4))+'</div><div class="nm"><b>'+esc(m.n)+'</b></div><button onclick="mgM('+i+',-1)">↑</button><button onclick="mgM('+i+',1)">↓</button><button class="x" onclick="mgD('+i+')">✕</button></div>'}).join('')||'<p style="text-align:center;opacity:.6;margin-top:30vh">＋ Ekle ile PDF veya resim seç</p>'}
+          EOF
+
+      - name: Arayüz dosyası 4/5
+        working-directory: app
+        run: |
+          cat >> www/index.html << 'EOF'
           function mgM(i,d){var j=i+d;if(j<0||j>=MG.length)return;var t=MG[i];MG[i]=MG[j];MG[j]=t;mgR()}
           function mgD(i){MG.splice(i,1);mgR()}
           async function mgGo(){if(!MG.length)return;$('info').textContent='Birleştiriliyor...';var out=await PDFLib.PDFDocument.create();
@@ -779,133 +840,122 @@ jobs:
             else if(k=='doc')await saveFile(nm+'.docx',MM.docx,await mkDocx(t.split('\n')));
             else{var rows=t.split('\n').map(function(l){return l.split(/\t|\s{2,}/)}),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Sayfa1');await saveFile(nm+'.xlsx',MM.xlsx,new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}}
 
-          rec();window.chk();
+           /* ===== v6: yeni sürümler (eski fonksiyonların üstüne yazar) ===== */
+          async function kaydet(){await saveFile(base(cur.n)+'_duzenlendi_'+stamp()+'.'+cur.x,mimeOf(cur.x),curBuf)}
+          function fmPick(){var a=[];SEL.forEach(function(x){a.push('.'+x);if(MM[x])a.push(MM[x])});$('f').accept=a.join(',');$('f').multiple=true;$('f').click()}
+          function fmGo(){$('fm').style.display='none';DEV=[];if(tab=='dev')devScan();rec()}
 
-          </script>
-          </body></html>
+          /* --- Ana ekran: telefondaki dosyalar --- */
+          var DEV=[],scanning=0,lim=200,tab=(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()=='android')?'dev':'rec';
+          function htab(t){tab=t;$('t1').classList.toggle('on',t=='dev');$('t2').classList.toggle('on',t=='rec');rec()}
+          function rec(){$('dv').style.display=tab=='dev'?'block':'none';$('rc').style.display=tab=='rec'?'block':'none';$('perm').style.display='none';
+            $('emp').innerHTML=tab=='dev'?'Bu türlerde dosya bulunamadı.<br>⚙ Dosya türleri ile türleri değiştirebilirsin.':'Henüz açılmış dosya yok.';
+            $('t1').classList.toggle('on',tab=='dev');$('t2').classList.toggle('on',tab=='rec');
+            if(tab=='dev'){$('rc').innerHTML='';drec();devPerm()}else{$('dv').innerHTML='';$('dsc').textContent='';recOld()}}
+          function devPerm(){if(!window.AndroidFiles)return;if(!AndroidFiles.hasAll()){$('perm').style.display='block';$('emp').style.display='none';return}if(!DEV.length&&!scanning)devScan()}
+          function devScan(){if(!window.AndroidFiles)return;if(!AndroidFiles.hasAll()){$('perm').style.display='block';return}$('perm').style.display='none';scanning=1;$('dsc').textContent='Dosyalar taranıyor...';AndroidFiles.startScan(SEL.join(','))}
+          window.onScan=function(a){scanning=0;DEV=a;$('dsc').textContent='';if(!mode&&tab=='dev')drec()};
+          document.addEventListener('visibilitychange',function(){if(!document.hidden&&!mode&&tab=='dev')devScan()});
+          function fsz(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+          function drec(){var q=($('hs').value||'').toLowerCase(),r=$('dv');r.innerHTML='';
+            var a=DEV.filter(function(f){var x=f.n.split('.').pop().toLowerCase();return SEL.indexOf(x)>-1&&(flt=='all'||cat(x)==flt)&&f.n.toLowerCase().indexOf(q)>-1}).sort(function(x,y){return y.m-x.m});
+            $('emp').style.display=(a.length||scanning||$('perm').style.display=='block')?'none':'block';
+            a.slice(0,lim).forEach(function(f){var x=f.n.split('.').pop().toLowerCase(),d=document.createElement('div');d.className='it';
+              d.innerHTML='<div class="bd" style="background:'+col(x)+'">'+esc(x.toUpperCase().slice(0,4))+'</div><button class="nm"><b>'+esc(f.n)+'</b><span>'+esc(f.p.split('/').slice(-2,-1)[0]||'')+' · '+fsz(f.s)+' · '+new Date(f.m).toLocaleDateString('tr-TR')+'</span></button>';
+              d.querySelector('.nm').onclick=function(){opPath(f)};r.appendChild(d)});
+            if(a.length>lim){var m=document.createElement('button');m.textContent='Daha fazla ('+(a.length-lim)+')';m.style.cssText='width:100%;padding:12px';m.onclick=function(){lim+=200;drec()};r.appendChild(m)}}
+          async function opPath(f){$('info').textContent='Açılıyor...';
+            try{var u=(window.Capacitor&&Capacitor.convertFileSrc)?Capacitor.convertFileSrc('file://'+f.p):'/_capacitor_file_'+f.p;var b=await (await fetch(u)).blob();await op(new File([b],f.n))}catch(e){$('info').textContent='Hata: '+e.message}}
+
+          /* --- Yazı tipi listesi (kitap modu) --- */
+          var FONTS=[['Georgia (serif)','serif'],['Sans (sistem)','sans'],['Monospace','monospace'],['Merriweather','Merriweather,serif'],['Lora','Lora,serif'],['Literata','Literata,serif'],['Noto Serif','"Noto Serif",serif'],['Source Serif 4','"Source Serif 4",serif'],['Open Sans','"Open Sans",sans-serif'],['Roboto','Roboto,sans-serif'],['Atkinson Hyperlegible','"Atkinson Hyperlegible",sans-serif'],['Liberation Serif (Times)','"Liberation Serif",serif'],['Liberation Sans (Arial)','"Liberation Sans",sans-serif'],['Carlito (Calibri)','Carlito,sans-serif']];
+          function ffOpen(){var h=$('ffl');h.innerHTML='';
+            FONTS.forEach(function(f){var b=document.createElement('button');b.style.cssText='display:block;width:100%;text-align:left;padding:12px;margin-bottom:6px;border-radius:12px;background:var(--bg);font-size:18px;font-family:'+(f[1]=='serif'?'Georgia,serif':f[1]=='sans'?'sans-serif':f[1]);
+              b.innerHTML=esc(f[0])+'<br><small style="opacity:.7">Aa Çç Ğğ İı Öö Şş Üü — Hızlı kahverengi tilki</small>';if(S.ff==f[1])b.style.outline='2px solid var(--ac)';
+              b.onclick=function(){ch('ff',f[1]);$('ff').style.display='none'};h.appendChild(b)});$('ff').style.display='flex'}
+
+          /* --- Bul & Değiştir: önce bul, sonra tek tek ya da tümünü değiştir --- */
+          var lastAc=false;
+          function ts(){var b=$('sb');b.classList.remove('rm');b.style.display=b.style.display=='flex'?'none':'flex';if(b.style.display=='flex')$('q').focus()}
+          function rdlg(){var b=$('sb');b.classList.add('rm');b.style.display='flex';ui(true);$('q').focus()}
+          function dsearch(root,q,cs,ac){var out=[];blocks(root).forEach(function(b){var w=document.createTreeWalker(b,4),ns=[],full='',n;
+              while((n=w.nextNode())){ns.push({n:n,s:full.length,l:n.nodeValue.length});full+=n.nodeValue}
+              var ms=findAll(full,q,cs,ac);
+              for(var k=ms.length-1;k>=0;k--){var s0=ms[k],e0=s0+q.length,g=[];
+                ns.forEach(function(o){var a=Math.max(s0,o.s),z=Math.min(e0,o.s+o.l);if(z<=a)return;var t=o.n;
+                  if(a-o.s>0)t=t.splitText(a-o.s);if(z-a<t.nodeValue.length)t.splitText(z-a);var mk=document.createElement('mark');mk.className='hl2';t.parentNode.replaceChild(mk,t);mk.appendChild(t);g.push(mk)});
+                out.push({els:g})}});
+            out.sort(function(x,y){return x.els[0].compareDocumentPosition(y.els[0])&2?1:-1});return out}
+          async function sr(keep){var q=$('q').value;if(!q.trim())return;clearHl();hits=[];hi=0;acNote='';var cs=$('r3').checked;
+            for(var pass=0;pass<2&&!hits.length;pass++){var ac=pass==1||$('r4').checked;
+              if(mode=='pdf'){
+                for(var n=1;n<=pdf.numPages&&hits.length<800;n++){$('info').textContent='Aranıyor '+n+'/'+pdf.numPages;var D=await pdata(n);
+                  D.PS.forEach(function(p){var tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c=0;tx.forEach(function(t){ls.push(c);c+=t.length+1});
+                    findAll(full,q,cs,ac).forEach(function(st){var els=[];
+                      p.forEach(function(s,i){var lo=Math.max(st,ls[i]),h2=Math.min(st+q.length,ls[i]+tx[i].length);if(h2<=lo)return;
+                        var r=D.vp.convertToViewportRectangle([xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
+                        e.style.cssText='left:'+(Math.min(r[0],r[2])/D.vp.width*100)+'%;top:'+(Math.min(r[1],r[3])/D.vp.height*100)+'%;width:'+(Math.abs(r[2]-r[0])/D.vp.width*100)+'%;height:'+(Math.abs(r[3]-r[1])/D.vp.height*100)+'%';
+                        $('pw').children[n-1].appendChild(e);els.push(e)});
+                      if(els.length)hits.push({els:els})})})}}
+              else hits=dsearch(mode=='book'?$('bkc'):$('paper'),q,cs,ac);
+              if(hits.length){lastAc=ac;if(ac&&!$('r4').checked)acNote=' (Türkçe karakter farkı yok sayıldı)'}}
+            if(!hits.length){$('info').textContent='"'+q+'" bulunamadı';return}
+            if(keep!=null){hi=Math.min(keep,hits.length-1);gh(0)}else gh(0,1)}
+          async function runRep(only){var a=$('q').value,b=$('q2').value;if(!a)return;
+            if(!hits.length){await sr();if(!hits.length)return}
+            $('info').textContent='Değiştiriliyor...';
+            try{var r=await doRep(a,b,$('r3').checked,$('r4').checked||lastAc,only);
+              if(!r.n){$('info').textContent='Değiştirilecek yer bulunamadı';return}
+              var keep=hi;hist.push(curBuf);await op(new File([r.bytes],cur.n),1);
+              $('sb').style.display='flex';ui(true);
+              if(only)await sr(keep);else{hits=[];clearHl()}
+              $('info').textContent=r.n+' yer değiştirildi'+(r.m?' ('+r.m+')':'')+(r.w?' ⚠ '+r.w:'')+' — ⋮ → Kaydet'}
+            catch(e){$('info').textContent='Hata: '+e.message}}
+          function rone(){if(!hits.length){$('info').textContent='Önce Ara\'ya bas';return}runRep(hi+1)}
+          function rall(){runRep(0)}
+          function pick(ms,st){return ms.filter(function(m){st.k++;return!st.o||st.k==st.o})}
+          async function doRep(a,b,cs,ac,only){var x=cur.x,n=0,st={k:0,o:only||0};
+            if(x=='pdf')return await pdfRep(a,b,cs,ac,only);
+            if(x=='docx')return await ooxml(a,b,cs,ac,only,/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/,'w:p','w:t');
+            if(x=='pptx')return await ooxml(a,b,cs,ac,only,/^ppt\/slides\/slide\d+\.xml$/,'a:p','a:t');
+            if(x=='xlsx')return await xlsxRep(a,b,cs,ac,only);
+            var rp=function(t){var ms=pick(findAll(t,a,cs,ac),st);if(!ms.length)return t;n+=ms.length;return splice(t,ms,a.length,esc(b))};
+            var tnodes=function(t){return t.replace(/>([^<]+)</g,function(m0,t2){return '>'+rp(t2)+'<'})};
+            if(x=='epub'){if(only)throw new Error('EPUB\'te yalnızca "Tümü" kullanılabilir');var z=await JSZip.loadAsync(curBuf);
+              for(var f of Object.keys(z.files).filter(function(k){return /\.x?html?$/i.test(k)}))z.file(f,tnodes(await z.file(f).async('string')));
+              return{bytes:await z.generateAsync({type:'uint8array',compression:'STORE'}),n:n}}
+            var t=decT(curBuf);
+            if(x=='html'||x=='htm'||x=='fb2')t=tnodes(t);else{var ms=pick(findAll(t,a,cs,ac),st);n=ms.length;t=splice(t,ms,a.length,b)}
+            return{bytes:new TextEncoder().encode(t),n:n}}
+          async function ooxml(a,b,cs,ac,only,files,pt,tt){
+            var z=await JSZip.loadAsync(curBuf),n=0,st={k:0,o:only||0};
+            var fl=Object.keys(z.files).filter(function(k){return files.test(k)}).sort(function(p,q){return (q.indexOf('document.xml')>-1)-(p.indexOf('document.xml')>-1)||p.localeCompare(q,undefined,{numeric:true})});
+            for(var f of fl){
+              var d=new DOMParser().parseFromString(await z.file(f).async('string'),'text/xml');
+              [].slice.call(d.getElementsByTagName(pt)).forEach(function(p){
+                var ts2=[].slice.call(p.getElementsByTagName(tt));if(!ts2.length)return;
+                var tx=ts2.map(function(t){return t.textContent}),full=tx.join(''),ms=pick(findAll(full,a,cs,ac),st);
+                if(!ms.length)return;n+=ms.length;
+                var sta=[],c=0;tx.forEach(function(t){sta.push(c);c+=t.length});var out=tx.slice();
+                for(var k=ms.length-1;k>=0;k--){var s0=ms[k],i0=0;while(i0<tx.length-1&&sta[i0+1]<=s0)i0++;
+                  var rem=a.length,pos=s0-sta[i0],o=out[i0],take=Math.min(rem,o.length-pos);
+                  out[i0]=o.slice(0,pos)+b+o.slice(pos+take);rem-=take;
+                  for(var j=i0+1;j<tx.length&&rem>0;j++){var tk=Math.min(rem,out[j].length);out[j]=out[j].slice(tk);rem-=tk}}
+                ts2.forEach(function(t,i){if(out[i]!==tx[i]){t.textContent=out[i];if(tt=='w:t')t.setAttribute('xml:space','preserve')}})});
+              z.file(f,new XMLSerializer().serializeToString(d))}
+            return{bytes:await z.generateAsync({type:'uint8array',compression:'DEFLATE'}),n:n}}
+          async function xlsxRep(a,b,cs,ac,only){
+            var z=await JSZip.loadAsync(curBuf),n=0,st={k:0,o:only||0},ss=[],NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',sx=z.file('xl/sharedStrings.xml');
+            if(sx)[].forEach.call(P(await sx.async('string')).getElementsByTagName('si'),function(si){ss.push([].map.call(si.getElementsByTagName('t'),function(t){return t.textContent}).join(''))});
+            var wb=P(await z.file('xl/workbook.xml').async('string')),rl=P(await z.file('xl/_rels/workbook.xml.rels').async('string')),tg={};
+            [].forEach.call(rl.getElementsByTagName('Relationship'),function(r){tg[r.getAttribute('Id')]=r.getAttribute('Target')});
+            var sheets=[].map.call(wb.getElementsByTagName('sheet'),function(s2){return 'xl/'+(tg[s2.getAttribute('r:id')]||'').replace(/^\/?(xl\/)?/,'')});
+            for(var f of sheets){var zf=z.file(f);if(!zf)continue;var d=P(await zf.async('string'));
+              [].forEach.call(d.getElementsByTagName('c'),function(c){
+                if(c.getElementsByTagName('f').length)return;var t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],txt=null;
           EOF
 
-      - name: Android projesini ekle
+      - name: Arayüz dosyası 5/5
         working-directory: app
         run: |
-          npx cap add android
-          npx cap sync android
-
-      - name: Native ayarlar (Birlikte aç)
-        working-directory: app/android
-        run: |
-          cat > app/src/main/java/com/hakan/okuyucu/MainActivity.java << 'EOF'
-          package com.hakan.okuyucu;
-          import android.content.ContentValues;
-          import android.content.Intent;
-          import android.os.Build;
-          import android.os.Environment;
-          import android.provider.MediaStore;
-          import android.database.Cursor;
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.provider.OpenableColumns;
-          import android.webkit.JavascriptInterface;
-          import com.getcapacitor.BridgeActivity;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.InputStream;
-          import java.io.OutputStream;
-
-          public class MainActivity extends BridgeActivity {
-            String pend = "";
-          Uri lastUri;
-            @Override public void onCreate(Bundle b) {
-              super.onCreate(b);
-              getBridge().getWebView().addJavascriptInterface(new Object() {
-                @JavascriptInterface public String pending() { String p = pend; pend = ""; return p; }
-                @JavascriptInterface public String save(String name, String mime, String b64) {
-                  try {
-                    byte[] d = android.util.Base64.decode(b64, 0);
-                    if (Build.VERSION.SDK_INT >= 29) {
-                      ContentValues v = new ContentValues();
-                      v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                      v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                      v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Okuyucu");
-                      Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                      OutputStream o = getContentResolver().openOutputStream(u);
-                      o.write(d); o.close(); lastUri = u;
-                      return "Download/Okuyucu/" + name;
-                    } else {
-                      File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Okuyucu");
-                      dir.mkdirs();
-                      File f = new File(dir, name);
-                      FileOutputStream o = new FileOutputStream(f);
-                      o.write(d); o.close(); lastUri = Uri.fromFile(f);
-                      return f.getPath();
-                    }
-                  } catch (Exception e) { return "HATA: " + e.getMessage(); }
-                }
-                @JavascriptInterface public void share(final String mime) {
-                  runOnUiThread(new Runnable() { public void run() {
-                    try {
-                      if (lastUri == null) return;
-                      Intent s = new Intent(Intent.ACTION_SEND);
-                      s.setType(mime); s.putExtra(Intent.EXTRA_STREAM, lastUri);
-                      s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                      startActivity(Intent.createChooser(s, "Paylaş"));
-                    } catch (Exception e) { }
-                  }});
-                }
-              }, "AndroidOpen");
-              take(getIntent());
-            }
-            @Override protected void onNewIntent(Intent i) {
-              super.onNewIntent(i);
-              take(i);
-              getBridge().getWebView().post(new Runnable() { public void run() {
-                getBridge().getWebView().evaluateJavascript("window.chk&&window.chk()", null);
-              }});
-            }
-            void take(Intent i) {
-              try {
-                if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null) return;
-                Uri u = i.getData();
-                String name = "dosya";
-                Cursor c = getContentResolver().query(u, null, null, null, null);
-                if (c != null) {
-                  if (c.moveToFirst()) { int x = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (x >= 0) name = c.getString(x); }
-                  c.close();
-                }
-                name = name.replaceAll("[^\\p{L}\\p{N}._-]", "_");
-                File f = new File(getCacheDir(), "open_" + name);
-                InputStream in = getContentResolver().openInputStream(u);
-                OutputStream o = new FileOutputStream(f);
-                byte[] buf = new byte[65536]; int n;
-                while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                o.close(); in.close();
-                pend = f.getAbsolutePath() + "|" + name;
-              } catch (Exception e) { }
-            }
-          }
-          EOF
-          python3 - << 'PYEOF2'
-          p='app/src/main/AndroidManifest.xml'
-          t=open(p,encoding='utf-8').read()
-          f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content"/><data android:scheme="file"/>'
-          for m in ['application/pdf', 'application/epub+zip', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/rtf', 'text/rtf', 'text/plain', 'text/csv', 'text/html', 'image/*']:
-              f+='<data android:mimeType="'+m+'"/>'
-          f+='</intent-filter>'
-          t=t.replace('</activity>',f+'</activity>',1)
-          t=t.replace('<application','<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera" android:required="false"/><application',1)
-          open(p,'w',encoding='utf-8').write(t)
-          PYEOF2
-
-      - name: APK derle
-        working-directory: app/android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Artifact olarak yükle
-        uses: actions/upload-artifact@v4
-        with:
-          name: Okuyucu-APK
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
+     
