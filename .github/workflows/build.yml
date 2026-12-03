@@ -65,7 +65,7 @@ jobs:
           cp node_modules/tesseract.js-core/tesseract-core* www/tess/
           find node_modules/@tesseract.js-data/tur -name 'tur.traineddata.gz' -path '*best_int*' | head -1 | xargs -I{} cp {} www/tess/lang/
           ls -la www/tess www/tess/lang
-          for p in merriweather lora literata open-sans roboto noto-serif source-serif-4 atkinson-hyperlegible; do npm install --no-save "@fontsource/$p" || true; done
+          for p in merriweather lora literata open-sans roboto noto-serif source-serif-4 atkinson-hyperlegible; do npm install "@fontsource/$p" || true; done
           : > www/fonts.css
           UR_LAT="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212"
           UR_EXT="U+0100-02AF,U+1E00-1E9F,U+2020,U+20A0-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF"
@@ -200,7 +200,7 @@ jobs:
             <input id="hs" placeholder="Dosya ara..." oninput="rec()">
             <div id="tl"><button onclick="scOpen()"><i>📷</i>Tara</button><button onclick="scOpen(1)"><i>🖼</i>Resimden PDF</button><button onclick="mgOpen()"><i>🧩</i>PDF birleştir</button></div>
             <div id="fc"><button class="on" onclick="fl(this,'all')">Tümü</button><button onclick="fl(this,'pdf')">PDF</button><button onclick="fl(this,'ofis')">Ofis</button><button onclick="fl(this,'kitap')">Kitap</button><button onclick="fl(this,'resim')">Resim</button></div>
-            <div id="ht"><button class="on" id="t1" onclick="htab('dev')">📱 Telefon</button><button id="t2" onclick="htab('rec')">🕘 Son açılanlar</button><button onclick="fmOpen()">⚙ Dosya türleri</button><button onclick="devScan()">↻</button></div>
+            <div id="ht"><button class="on" id="t1" onclick="htab('dev')">📱 Telefon</button><button id="t2" onclick="htab('rec')">🕘 Son açılanlar</button><button onclick="fmOpen()">⚙ Dosya türleri</button><button onclick="devScan()">↻</button><button onclick="erOpen()">🐞 Hata kaydı</button></div>
             <div id="perm">Telefondaki dosyaları listelemek için <b>Tüm dosyalara erişim</b> izni gerekir.<br><button onclick="askAll()">İzin ver</button></div><div id="dsc"></div><div id="dv"></div><div id="rc"></div>
             <div id="emp">Henüz dosya yok.<br>Sağ alttaki <b>＋ Dosya aç</b> ile PDF, Word, Excel, PowerPoint, EPUB, resim ve daha fazlasını aç.</div>
             <button id="fab" onclick="fmPick()">📂 Başka yerden seç</button><input id="f" type="file" multiple hidden>
@@ -239,11 +239,16 @@ jobs:
            <div class="bt"><input type="number" id="ats" value="12" min="4" max="120" style="width:80px;padding:10px;border-radius:10px;border:1px solid #8885"><input type="color" id="atc" value="#000000" style="width:54px;height:44px;border:0;background:none"><label><input type="checkbox" id="atb"> Kalın</label><label><input type="checkbox" id="ati"> İtalik</label></div>
            <div class="bt"><button onclick="$('at').style.display='none'">Vazgeç</button><button class="pri" onclick="atGo()">Ekle</button></div></div></div>
           
-          <div id="ed" class="dlg"><div class="box"><h3 id="edt">Düzenle</h3><textarea id="edx" rows="5"></textarea><div class="bt"><button onclick="$('ed').style.display='none'">Vazgeç</button><button class="pri" onclick="edGo()">Uygula</button></div></div></div>
+          <div id="ed" class="dlg"><div class="box"><h3 id="edtl">Düzenle</h3><textarea id="edx" rows="5"></textarea><div class="bt"><button onclick="$('ed').style.display='none'">Vazgeç</button><button class="pri" onclick="edGo()">Uygula</button></div></div></div>
+          <div id="er" class="dlg"><div class="box"><h3>🐞 Hata kaydı</h3><textarea id="erx" rows="9" readonly></textarea><div class="bt"><button onclick="$('er').style.display='none'">Kapat</button><button onclick="ERRS=[];LS.errs='[]';erOpen()">Temizle</button><button class="pri" onclick="try{navigator.clipboard.writeText($('erx').value);$('info').textContent='Kopyalandı'}catch(e){$('erx').select()}">Kopyala</button></div></div></div>
           <div id="info"></div>
           <script src="pdf.min.js"></script><script src="mammoth.js"></script><script src="xlsx.js"></script><script src="jszip.js"></script><script src="pdflib.js"></script><script src="fontkit.js"></script><script src="tesseract.js"></script>
           <script>
           var $=function(i){return document.getElementById(i)},LS=localStorage;
+          var ERRS=[];try{ERRS=JSON.parse(LS.errs||'[]')}catch(e){}
+          function logErr(m){ERRS.push(new Date().toLocaleTimeString('tr-TR')+' '+m);if(ERRS.length>40)ERRS.shift();try{LS.errs=JSON.stringify(ERRS);$('info').textContent='⚠ '+String(m).slice(0,140)}catch(e){}}
+          window.addEventListener('error',function(e){logErr((e.message||'hata')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)});
+          window.addEventListener('unhandledrejection',function(e){logErr('söz reddi: '+String((e.reason&&e.reason.message)||e.reason))});
           function clean(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,link,iframe').forEach(function(n){n.remove()});d.querySelectorAll('[style],[width],[height],[class]').forEach(function(n){['style','width','height','class'].forEach(function(a){n.removeAttribute(a)})});return d.body.innerHTML}
           function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
           function norm(p){var a=[];p.split('/').forEach(function(s){s=='..'?a.pop():s!='.'&&a.push(s)});return a.join('/')}
@@ -356,7 +361,7 @@ jobs:
           function findAll(h,q,cs,ac){if(!q)return[];var H=trn(h,cs,ac),Q=trn(q,cs,ac),r=[],i=0;while((i=H.indexOf(Q,i))>-1){r.push(i);i+=Q.length}return r}
           function splice(f,ms,L,b){var o='',p=0;ms.forEach(function(s){o+=f.slice(p,s)+b;p=s+L});return o+f.slice(p)}
           function ts(){var b=$('sb');b.style.display=b.style.display=='flex'?'none':'flex';if(b.style.display=='flex')$('q').focus()}
-          async function pdata(n){if(!PT[n]){var pg=await pdf.getPage(n),tc=await pg.getTextContent();PT[n]={PS:paras(segsOf(tc),pg.view),vp:pg.getViewport({scale:1})}}return PT[n]}
+          async function pdata(n){if(!PT[n]){var pg=await pdf.getPage(n),tc=await pg.getTextContent({disableCombineTextItems:true});tc={items:applyEdits(tc.items,n,curBuf&&curBuf.__ed)};PT[n]={PS:paras(segsOf(tc),pg.view),vp:pg.getViewport({scale:1})}}return PT[n]}
           function clearHl(){document.querySelectorAll('.hl').forEach(function(e){e.remove()});
             document.querySelectorAll('mark.hl2').forEach(function(m){var p=m.parentNode;if(!p)return;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m);p.normalize()})}
           function blocks(root){var o=[];root.querySelectorAll('*').forEach(function(e){if(/^(SCRIPT|STYLE|MARK)$/.test(e.tagName))return;var d=getComputedStyle(e).display;if(d=='inline'||d=='none'||d=='contents')return;
@@ -375,7 +380,7 @@ jobs:
                   D.PS.forEach(function(p){var tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c=0;tx.forEach(function(t){ls.push(c);c+=t.length+1});
                     findAll(full,q,false,ac).forEach(function(st){var els=[];
                       p.forEach(function(s,i){var lo=Math.max(st,ls[i]),h2=Math.min(st+q.length,ls[i]+tx[i].length);if(h2<=lo)return;
-                        var r=D.vp.convertToViewportRectangle([xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
+                        var r=vpRect(D.vp,[xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
                         e.style.cssText='left:'+(Math.min(r[0],r[2])/D.vp.width*100)+'%;top:'+(Math.min(r[1],r[3])/D.vp.height*100)+'%;width:'+(Math.abs(r[2]-r[0])/D.vp.width*100)+'%;height:'+(Math.abs(r[3]-r[1])/D.vp.height*100)+'%';
                         $('pw').children[n-1].appendChild(e);els.push(e)});
                       if(els.length)hits.push({els:els})})})}}
@@ -445,7 +450,7 @@ jobs:
           async function op(f,keep){
             if(!f)return;$('info').textContent='Yükleniyor...';var ok0=key;key=f.name+f.size;pdf=null;if(keep){['q','p','d'].forEach(function(p0){if(LS[p0+ok0]!=null)LS[p0+key]=LS[p0+ok0]})}else{hist=[];rsave(f,key)}
             var x=f.name.split('.').pop().toLowerCase();cur={n:f.name,x:x};
-            try{var buf=await f.arrayBuffer();curBuf=buf.slice(0);
+            try{var buf=await f.arrayBuffer();curBuf=buf.slice(0);if(f.__ed)curBuf.__ed=f.__ed;
               if(IMG.test(x)){img(f)}
               else if(x=='pdf'){pdf=await openPdf(buf);zoom=1;PT=[];show('pdf');await build()}
               else{var h=await toHtml(x,buf);
@@ -475,7 +480,7 @@ jobs:
           async function flow(){var c=$('bkc');c.innerHTML='';var any=0;show('book');
             for(var i=1;i<=pdf.numPages;i++){
               $('info').textContent='Metin hazırlanıyor '+i+'/'+pdf.numPages;
-              var t=await (await pdf.getPage(i)).getTextContent(),s='';
+              var t=await (await pdf.getPage(i)).getTextContent();t={items:applyEdits(t.items,i,curBuf&&curBuf.__ed)};var s='';
               var px=null,py=0,pw2=0;t.items.forEach(function(x){var tx=x.transform[4],ty=x.transform[5];
                 if(px!==null){if(Math.abs(ty-py)<2){if(tx-(px+pw2)>x.height*.15&&!/\s$/.test(s)&&!/^\s/.test(x.str))s+=' '}else if(!/\n$/.test(s))s+='\n'}
                 s+=fx(x.str);if(x.hasEOL)s+='\n';px=tx;py=ty;pw2=x.width});
@@ -567,7 +572,7 @@ jobs:
           function mimeOf(x){return MM[x]||'application/octet-stream'}
           async function kaydet(){var n=hist.length?base(cur.n)+'_duzenlendi.'+cur.x:cur.n;await saveFile(n,mimeOf(cur.x),curBuf)}
           async function paylas(){await kaydet();if(window.AndroidOpen&&AndroidOpen.share)AndroidOpen.share(lastMime)}
-          async function geriAl(){var b=hist.pop();if(b)await op(new File([b],cur.n),1)}
+          async function geriAl(){var b=hist.pop();if(b){var nf=new File([b],cur.n);nf.__ed=b.__ed;await op(nf,1)}}
           function toBytes(c,t){return new Promise(function(r){c.toBlob(function(b){b.arrayBuffer().then(function(a){r(new Uint8Array(a))})},t,.92)})}
           async function toCanvas(buf){var bm=await createImageBitmap(new Blob([buf])),k=Math.min(1,4000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c}
           function decT(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1254').decode(buf)}}
@@ -642,32 +647,34 @@ jobs:
           function fam(n,fo){n=n||'';if(/calibri|carlito/i.test(n))return'Carlito';if(/courier|mono|consolas|typewriter/i.test(n))return'LiberationMono';
             if(/times|georgia|cambria|garamond|palatino|minion|roman|serif/i.test(n)&&!/sans/i.test(n))return'LiberationSerif';return fo&&fo.isSerifFont?'LiberationSerif':'LiberationSans'}
           function segsOf(tc){
-            var it=tc.items.filter(function(i){var z=Math.hypot(i.transform[0],i.transform[1]);return i.str!==''&&z>0&&Math.abs(i.transform[1])<.01*z});
+            var it=tc.items.filter(function(i){var z=Math.hypot(i.transform[0],i.transform[1]);return fx(i.str).trim()!==''&&z>0&&Math.abs(i.transform[1])<.01*z});
             it.forEach(function(i){i.x=i.transform[4];i.y=i.transform[5];i.sz=Math.hypot(i.transform[0],i.transform[1])});
             it.sort(function(a,b){return b.y-a.y});var cl=[];
             it.forEach(function(i){var c=cl[cl.length-1];if(c&&Math.abs(c[0].y-i.y)<.3*i.sz)c.push(i);else cl.push([i])});
             var sg=[];
             cl.forEach(function(c){c.sort(function(a,b){return a.x-b.x});var cu=null;
               c.forEach(function(i){
-                if(cu&&i.x-cu.x1>1.5*cu.sz){sg.push(cu);cu=null}
+                if(cu&&i.x-cu.x1>1.2*cu.sz){sg.push(cu);cu=null}
                 if(!cu)cu={parts:[],text:'',x0:i.x,y:i.y,sz:i.sz,it:i,x1:i.x};
                 if(cu.text&&i.x-cu.x1>.15*cu.sz&&!/\s$/.test(cu.text)&&!/^\s/.test(fx(i.str)))cu.text+=' ';
-                cu.parts.push({o:cu.text.length,l:fx(i.str).length,x:i.x,w:i.width,f:i.fontName});cu.text+=fx(i.str);cu.x1=i.x+i.width;cu.sz=Math.max(cu.sz,i.sz);if(i.width>cu.it.width)cu.it=i});
+                cu.parts.push({o:cu.text.length,l:fx(i.str).length,x:i.x,w:i.width,f:i.fontName,t:fx(i.str)});cu.text+=fx(i.str);cu.x1=i.x+i.width;cu.sz=Math.max(cu.sz,i.sz);if(i.width>cu.it.width)cu.it=i});
               if(cu)sg.push(cu)});
             return sg}
           function paras(sg,pv){if(!sg.length)return[];
             var minL=Math.min.apply(null,sg.map(function(s){return s.x0})),pr=pv[2]-(minL-pv[0]);
-            sg.forEach(function(s){var R=pr;sg.forEach(function(t){if(t!==s&&Math.abs(t.y-s.y)<.3*s.sz&&t.x0>s.x1)R=Math.min(R,t.x0-.8*s.sz)});s.R=R});
+            sg.forEach(function(s){var R=pr;sg.forEach(function(t){if(t!==s&&Math.abs(t.y-s.y)<.3*s.sz){s.cell=1;if(t.x0>s.x1)R=Math.min(R,t.x0-.8*s.sz)}});s.R=R});
             var used=[],P=[];
             sg.forEach(function(s,i){if(used[i])return;used[i]=1;var p=[s],last=s;
               for(var j=i+1;j<sg.length;j++){var t=sg[j];if(used[j])continue;var dy=last.y-t.y;
-                if(dy>2.3*last.sz)break;if(dy<.9*last.sz)continue;
-                if(Math.abs(t.x0-last.x0)>2.5*last.sz||Math.abs(t.sz-last.sz)>.15*last.sz)continue;
+                var lead=p.length>1?(p[0].y-last.y)/(p.length-1):0;if(dy>(lead?lead*1.35:1.75*last.sz))break;if(dy<.9*last.sz)continue;
+                if(Math.abs(t.x0-last.x0)>2.5*last.sz||Math.abs(t.sz-last.sz)>.15*last.sz)continue;if(t.it.fontName!==last.it.fontName)break;if(last.cell||t.cell)break;
                 if(!(last.x1>=last.R-.18*(last.R-last.x0)))break;
                 p.push(t);used[j]=1;last=t}
               P.push(p)});
             return P}
-          function xAt(s,off){var p=s.parts[0];for(var i=0;i<s.parts.length;i++){if(s.parts[i].o<=off)p=s.parts[i];else break}return p.x+p.w*Math.min(1,Math.max(0,(off-p.o)/Math.max(1,p.l)))}
+          var MXC=document.createElement('canvas').getContext('2d');
+          function mw(t){MXC.font='100px Arial,"Liberation Sans",Helvetica,sans-serif';return MXC.measureText(t).width}
+          function xAt(s,off){var p=s.parts[0];for(var i=0;i<s.parts.length;i++){if(s.parts[i].o<=off)p=s.parts[i];else break}var k=off-p.o;if(k<=0)return p.x;if(k>=p.l)return p.x+p.w;var tt=p.t||'',tot=mw(tt),r=tot>0?mw(tt.slice(0,k))/tot:k/p.l;return p.x+p.w*r}
           function wrapT(t,f,sz,w0,w1){var L=[],c='',lim=w0;t.split(' ').forEach(function(w){var u=c?c+' '+w:w;if(c&&f.widthOfTextAtSize(u,sz)>lim){L.push(c);c=w;lim=w1}else c=u});L.push(c);return L}
           async function pdfRep(a,b,cs,ac){
             var doc=await PDFLib.PDFDocument.load(curBuf.slice(0)),pj=await pdfjsLib.getDocument({data:curBuf.slice(0),cMapUrl:'cmaps/',cMapPacked:true,standardFontDataUrl:'standard_fonts/'}).promise;
@@ -675,13 +682,13 @@ jobs:
             async function getF(file){if(!FC[file]){var r=await fetch('fonts/'+file+'.ttf');if(!r.ok)throw new Error('Yazı tipi bulunamadı: '+file);FC[file]=await doc.embedFont(await r.arrayBuffer(),{subset:true})}return FC[file]}
             for(var pn=1;pn<=pj.numPages;pn++){
               $('info').textContent='Değiştiriliyor '+pn+'/'+pj.numPages;
-              var pg=await pj.getPage(pn),tc=await pg.getTextContent();
+              var pg=await pj.getPage(pn),tc=await pg.getTextContent({disableCombineTextItems:true});
               var sg=segsOf(tc),PS=paras(sg,pg.view);if(!PS.some(function(p){return findAll(p.map(function(s){return s.text}).join(' '),a,cs,ac).length}))continue;
               var lp=doc.getPage(pn-1);if(lp.getRotation().angle){warn++;continue}
               await pg.getOperatorList();
               var vp2=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp2.width;cv.height=vp2.height;
               var cx=cv.getContext('2d',{willReadFrequently:true});await pg.render({canvasContext:cx,viewport:vp2}).promise;
-              var samp=function(x0,y0,x1,y1){var p=vp2.convertToViewportPoint(x0,y0),q=vp2.convertToViewportPoint(x1,y1),
+              var samp=function(x0,y0,x1,y1){var p=vpPt(vp2,x0,y0),q=vpPt(vp2,x1,y1),
                   L=Math.max(0,Math.floor(Math.min(p[0],q[0]))),T=Math.max(0,Math.floor(Math.min(p[1],q[1]))),W=Math.min(cv.width-L,Math.ceil(Math.abs(p[0]-q[0]))),H=Math.min(cv.height-T,Math.ceil(Math.abs(p[1]-q[1])));
                 if(W<2||H<2)return{bg:[255,255,255],fg:[0,0,0]};
                 var d=cx.getImageData(L,T,W,H).data,hs={},best=0,bg=[255,255,255],i;
@@ -896,7 +903,7 @@ jobs:
                   D.PS.forEach(function(p){var tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c=0;tx.forEach(function(t){ls.push(c);c+=t.length+1});
                     findAll(full,q,cs,ac).forEach(function(st){var els=[];
                       p.forEach(function(s,i){var lo=Math.max(st,ls[i]),h2=Math.min(st+q.length,ls[i]+tx[i].length);if(h2<=lo)return;
-                        var r=D.vp.convertToViewportRectangle([xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
+                        var r=vpRect(D.vp,[xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
                         e.style.cssText='left:'+(Math.min(r[0],r[2])/D.vp.width*100)+'%;top:'+(Math.min(r[1],r[3])/D.vp.height*100)+'%;width:'+(Math.abs(r[2]-r[0])/D.vp.width*100)+'%;height:'+(Math.abs(r[3]-r[1])/D.vp.height*100)+'%';
                         $('pw').children[n-1].appendChild(e);els.push(e)});
                       if(els.length)hits.push({els:els})})})}}
@@ -909,7 +916,7 @@ jobs:
             $('info').textContent='Değiştiriliyor...';
             try{var r=await doRep(a,b,$('r3').checked,$('r4').checked||lastAc,only);
               if(!r.n){$('info').textContent='Değiştirilecek yer bulunamadı';return}
-              var keep=hi;hist.push(curBuf);await op(new File([r.bytes],cur.n),1);
+              var keep=hi,nf=new File([r.bytes],cur.n);nf.__ed=r.edits||curBuf.__ed;hist.push(curBuf);await op(nf,1);
               $('sb').style.display='flex';ui(true);
               if(only)await sr(keep);else{hits=[];clearHl()}
               $('info').textContent=r.n+' yer değiştirildi'+(r.m?' ('+r.m+')':'')+(r.w?' ⚠ '+r.w:'')+' — ⋮ → Kaydet'}
@@ -942,21 +949,4 @@ jobs:
                 var sta=[],c=0;tx.forEach(function(t){sta.push(c);c+=t.length});var out=tx.slice();
                 for(var k=ms.length-1;k>=0;k--){var s0=ms[k],i0=0;while(i0<tx.length-1&&sta[i0+1]<=s0)i0++;
                   var rem=a.length,pos=s0-sta[i0],o=out[i0],take=Math.min(rem,o.length-pos);
-                  out[i0]=o.slice(0,pos)+b+o.slice(pos+take);rem-=take;
-                  for(var j=i0+1;j<tx.length&&rem>0;j++){var tk=Math.min(rem,out[j].length);out[j]=out[j].slice(tk);rem-=tk}}
-                ts2.forEach(function(t,i){if(out[i]!==tx[i]){t.textContent=out[i];if(tt=='w:t')t.setAttribute('xml:space','preserve')}})});
-              z.file(f,new XMLSerializer().serializeToString(d))}
-            return{bytes:await z.generateAsync({type:'uint8array',compression:'DEFLATE'}),n:n}}
-          async function xlsxRep(a,b,cs,ac,only){
-            var z=await JSZip.loadAsync(curBuf),n=0,st={k:0,o:only||0},ss=[],NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',sx=z.file('xl/sharedStrings.xml');
-            if(sx)[].forEach.call(P(await sx.async('string')).getElementsByTagName('si'),function(si){ss.push([].map.call(si.getElementsByTagName('t'),function(t){return t.textContent}).join(''))});
-            var wb=P(await z.file('xl/workbook.xml').async('string')),rl=P(await z.file('xl/_rels/workbook.xml.rels').async('string')),tg={};
-            [].forEach.call(rl.getElementsByTagName('Relationship'),function(r){tg[r.getAttribute('Id')]=r.getAttribute('Target')});
-            var sheets=[].map.call(wb.getElementsByTagName('sheet'),function(s2){return 'xl/'+(tg[s2.getAttribute('r:id')]||'').replace(/^\/?(xl\/)?/,'')});
-            for(var f of sheets){var zf=z.file(f);if(!zf)continue;var d=P(await zf.async('string'));
-              [].forEach.call(d.getElementsByTagName('c'),function(c){
-                if(c.getElementsByTagName('f').length)return;var t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],txt=null;
-          EOF
-
-      - name: Arayüz dosyası 5/5
-        working-dir
+                  out[i0]=o.slice(0,pos)+b+o.slice(pos+take);re
