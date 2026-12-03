@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -14,6 +15,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Eski artifactlari temizle (depolama kotasi)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[].id' | while read id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" > /dev/null || true; done
+          echo "temizlik bitti"
 
       - name: Node kurulumu
         uses: actions/setup-node@v4
@@ -944,9 +953,4 @@ jobs:
               var d=new DOMParser().parseFromString(await z.file(f).async('string'),'text/xml');
               [].slice.call(d.getElementsByTagName(pt)).forEach(function(p){
                 var ts2=[].slice.call(p.getElementsByTagName(tt));if(!ts2.length)return;
-                var tx=ts2.map(function(t){return t.textContent}),full=tx.join(''),ms=pick(findAll(full,a,cs,ac),st);
-                if(!ms.length)return;n+=ms.length;
-                var sta=[],c=0;tx.forEach(function(t){sta.push(c);c+=t.length});var out=tx.slice();
-                for(var k=ms.length-1;k>=0;k--){var s0=ms[k],i0=0;while(i0<tx.length-1&&sta[i0+1]<=s0)i0++;
-                  var rem=a.length,pos=s0-sta[i0],o=out[i0],take=Math.min(rem,o.length-pos);
-                  out[i0]=o.slice(0,pos)+b+o.slice(pos+take);re
+                var tx=ts2.map(function(t){return t.textContent}),full=tx.join(''),ms=pick(findAll(full,a,cs,ac),st
