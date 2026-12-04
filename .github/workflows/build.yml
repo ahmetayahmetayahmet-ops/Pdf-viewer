@@ -1,4 +1,5 @@
-name: Build Android Okuyucu
+name: Okuyucu v9
+run-name: Okuyucu v9 - APK ve Release
 
 on:
   push:
@@ -15,6 +16,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Surum bilgisi (v9)
+        run: |
+          echo "Okuyucu build.yml v9 calisiyor"
+          ls -la .github/workflows
+          { echo "## Okuyucu v9 calisti"; echo ""; echo "Reponun .github/workflows klasorundeki dosyalar:"; ls .github/workflows | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Eski artifactlari temizle (depolama kotasi)
         continue-on-error: true
@@ -950,7 +957,4 @@ jobs:
             var z=await JSZip.loadAsync(curBuf),n=0,st={k:0,o:only||0};
             var fl=Object.keys(z.files).filter(function(k){return files.test(k)}).sort(function(p,q){return (q.indexOf('document.xml')>-1)-(p.indexOf('document.xml')>-1)||p.localeCompare(q,undefined,{numeric:true})});
             for(var f of fl){
-              var d=new DOMParser().parseFromString(await z.file(f).async('string'),'text/xml');
-              [].slice.call(d.getElementsByTagName(pt)).forEach(function(p){
-                var ts2=[].slice.call(p.getElementsByTagName(tt));if(!ts2.length)return;
-                var tx=ts2.map(function(t){return t.textContent}),full=tx.join(''),ms=pick(findAll(full,a,cs,ac),st
+              var d=new DOMParser().parseFrom
