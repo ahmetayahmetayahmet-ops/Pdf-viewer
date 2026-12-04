@@ -1,5 +1,5 @@
-name: Okuyucu v9
-run-name: Okuyucu v9 - APK ve Release
+name: Okuyucu v10
+run-name: Okuyucu v10 - APK ve Release
 
 on:
   push:
@@ -17,11 +17,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Surum bilgisi (v9)
+      - name: Dosya eksiksiz mi (kesilme kontrolu)
         run: |
-          echo "Okuyucu build.yml v9 calisiyor"
+          if ! grep -q "DOSYA SONU v10" .github/workflows/build.yml; then
+            echo "::error title=build.yml KESILMIS::Yapistirma eksik kalmis. Dosyayi Upload files ile yukle."
+            echo "## build.yml KESILMIS - Upload files ile yukle" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "build.yml eksiksiz: $(wc -l < .github/workflows/build.yml) satir"
+
+      - name: Surum bilgisi (v10)
+        run: |
+          echo "Okuyucu build.yml v10 calisiyor"
           ls -la .github/workflows
-          { echo "## Okuyucu v9 calisti"; echo ""; echo "Reponun .github/workflows klasorundeki dosyalar:"; ls .github/workflows | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Okuyucu v10 calisti"; echo ""; echo "Reponun .github/workflows klasorundeki dosyalar:"; ls .github/workflows | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Eski artifactlari temizle (depolama kotasi)
         continue-on-error: true
@@ -106,855 +115,723 @@ jobs:
           ls www/fonts | head -50
 
 
-      - name: Arayüz dosyası 1/5
+      - name: Uygulama verisi 1/3
         working-directory: app
         run: |
-          cat > www/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html lang="tr"><head><meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-          <title>Okuyucu</title><link rel="stylesheet" href="fonts.css">
-          <style>
-          :root{--bg:#f4f5f8;--cd:#fff;--tx:#1b1d24;--mu:#6b7280;--ac:#4f6bff}
-          @media(prefers-color-scheme:dark){:root{--bg:#0f1117;--cd:#1a1d27;--tx:#e8eaf0;--mu:#9aa0ad}}
-          *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-          body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-          button{font:inherit;color:inherit;border:0;background:none}
-          #home{padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 110px}
-          #home h1{margin:0 0 12px;font-size:28px}
-          #hs{width:100%;padding:12px 14px;border-radius:14px;border:0;background:var(--cd);color:var(--tx);font-size:16px}
-          #fc{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
-          #fc button{padding:7px 14px;border-radius:18px;background:var(--cd);white-space:nowrap;font-size:14px}
-          #fc button.on{background:var(--ac);color:#fff}
-          .it{display:flex;align-items:center;gap:12px;background:var(--cd);border-radius:14px;padding:10px 12px;margin-bottom:8px}
-          .bd{width:44px;height:44px;border-radius:12px;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
-          .it .nm{flex:1;min-width:0;text-align:left}.nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.nm span{font-size:12px;color:var(--mu)}
-          .it .x{padding:6px 10px;color:var(--mu)}
-          #emp{text-align:center;color:var(--mu);margin-top:16vh;line-height:1.7;padding:0 20px}
-          #fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--ac);color:#fff;padding:16px 22px;border-radius:28px;font-weight:600;box-shadow:0 6px 18px #0005;z-index:8}
-          #top{display:none;position:fixed;top:0;left:0;right:0;z-index:10;background:var(--cd);box-shadow:0 2px 10px #0004;padding-top:env(safe-area-inset-top,0px)}
-          #row{display:flex;align-items:center;height:52px}
-          #row button{width:48px;height:48px;font-size:22px}
-          #ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-          #sb{display:none;flex-direction:column;gap:6px;padding:6px 10px 10px}.r{display:flex;gap:6px;align-items:center}.r label{font-size:13px}#sb:not(.rm) #sr2,#sb:not(.rm) #sr5{display:none}#sr4{justify-content:space-between}#sr4 button,#sr5 button{flex:1}#cnt2{font-size:13px;opacity:.85}
-          #sb input:not([type=checkbox]){flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #8885;background:var(--bg);color:var(--tx)}
-          #sb button{padding:6px 12px;background:var(--ac);color:#fff;border-radius:8px}
-          #menu{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);right:8px;z-index:20;background:var(--cd);border-radius:14px;box-shadow:0 6px 24px #0007;min-width:230px;overflow:hidden}
-          #menu button{display:block;width:100%;text-align:left;padding:14px 18px;font-size:16px}
-          #info{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 14px;border-radius:14px;font-size:14px;z-index:30;max-width:90%}
-          #info:empty{display:none}
-          #pill{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 18px;border-radius:20px;font-size:14px;z-index:6}
-          #doc{display:none;padding:calc(env(safe-area-inset-top,0px) + 60px) 0 80px;overflow-x:auto}
-          #paper{background:#fff;color:#222;margin:8px;padding:16px;border-radius:8px;box-shadow:0 2px 10px #0003;font:16px/1.55 sans-serif;overflow-wrap:anywhere;transform-origin:0 0}
-          #paper img{max-width:100%;height:auto}#paper p{white-space:pre-wrap}#paper table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}
-          #paper td,#paper th{border:1px solid #8886;padding:4px 8px}
-          .sh{display:none}.sh.on{display:block}.sh table{display:table;overflow:visible}.tw{overflow-x:auto}
-          #stabs{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--cd);overflow-x:auto;white-space:nowrap;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px);gap:6px}
-          #stabs button{padding:8px 14px;border-radius:10px;background:var(--bg);flex:none}#stabs button.on{background:var(--ac);color:#fff}
-          #pdfv{display:none;background:#2b2b2b;overflow-x:auto;padding:calc(env(safe-area-inset-top,0px) + 60px) 8px 8px;touch-action:pan-x pan-y;min-height:100vh}
-          #pdfv.n{background:#000}#pdfv.n canvas{filter:invert(1) hue-rotate(180deg)}#pw{will-change:transform}
-          .pg{margin:0 0 8px;background:#fff;box-shadow:0 2px 8px #0009;position:relative}canvas{display:block;width:100%;height:100%}
-          .hl{position:absolute;background:#ffe60099;mix-blend-mode:multiply;pointer-events:none}.hl.cur{background:#ff8c00aa}
-          #iv{display:none;height:100dvh;align-items:center;justify-content:center;overflow:hidden;touch-action:none;background:#000}
-          #im{max-width:100%;max-height:100%;object-fit:contain;will-change:transform}
-          #bk{display:none;position:fixed;inset:0;z-index:3;overflow:hidden;touch-action:none}
-          #bk.ta{background:#fff;color:#222}#bk.ts{background:#f4ecd8;color:#5b4636}#bk.tk{background:#121212;color:#ccc}
-          #bkc{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 30px);left:0;width:100vw;padding:0 22px;column-width:calc(100vw - 44px);column-gap:44px;column-fill:auto;overflow-wrap:break-word;hyphens:auto}
-          #bkc p{margin:0 0 .8em;text-align:justify}#bkc img{max-width:100%;max-height:100%;break-inside:avoid}#bkc h1,#bkc h2,#bkc h3{break-after:avoid}
-          #bkc section{break-before:column}#bkc section:first-child{break-before:auto}
-          #bb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--cd);padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 10px);flex-direction:column;gap:6px}
-          #bb input{width:100%}#pgl{font-size:12px;color:var(--mu);text-align:center}
-          #set{display:none;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);z-index:11;background:var(--cd);border-radius:16px 16px 0 0;padding:14px;flex-wrap:wrap;gap:8px;box-shadow:0 -4px 16px #0005}
-          #set button{padding:10px 14px;background:var(--bg);border-radius:10px}
-          
-          #fab{border:0}
-          #info{z-index:60}
-          #menu{max-height:72vh;overflow:auto}
-          #tl{display:flex;gap:10px;margin:14px 0 4px}
-          #tl button{flex:1;background:var(--cd);border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
-          #tl i{font-size:26px;font-style:normal}
-          .dlg{display:none;position:fixed;inset:0;z-index:40;background:#000a;align-items:center;justify-content:center}
-          .box{background:var(--cd);border-radius:16px;padding:18px;width:88%;max-width:440px;max-height:85vh;overflow:auto}
-          .box h3{margin:0 0 12px}.box input[type=text],.box textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #8885;background:var(--bg);color:var(--tx);font-size:16px;margin-bottom:10px}
-          .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bt button{flex:1;padding:12px;border-radius:12px;background:var(--bg);min-width:90px}.bt button.pri{background:var(--ac);color:#fff}
-          #fm{align-items:flex-end}#fm .box{width:100%;max-width:none;border-radius:20px 20px 0 0}
-          #fmb{display:flex;flex-wrap:wrap;gap:8px}#fmb label{background:var(--bg);padding:9px 12px;border-radius:12px;font-size:14px}
-          .ov{display:none;position:fixed;inset:0;z-index:35;background:#111;color:#fff;flex-direction:column}
-          .ov.lt{background:var(--bg);color:var(--tx)}
-          .ov .hd{display:flex;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;gap:6px;background:var(--cd);color:var(--tx)}
-          .ov .hd b{flex:1;font-size:17px}.ov .hd button{padding:8px 14px;border-radius:10px;background:var(--bg)}.ov .hd button.pri{background:var(--ac);color:#fff}
-          #peg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;align-content:start}
-          .th{background:var(--cd);border-radius:10px;padding:6px;text-align:center;border:3px solid transparent}.th.sel{border-color:var(--ac)}
-          .th .im{height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden}.th img{max-width:100%;max-height:100%}
-          .ab{display:flex;gap:6px;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--cd);color:var(--tx);overflow-x:auto}
-          .ab button{flex:none;padding:11px 14px;border-radius:12px;background:var(--bg)}
-          #mgl{flex:1;overflow:auto;padding:10px}
-          #cv{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
-          #ec{display:none;margin:auto;max-width:100%;max-height:calc(100dvh - 200px);touch-action:none}
-          #sct{display:none;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;gap:8px}#sct span{flex:1;text-align:center}
-          #sct button,#cam button,#cam label,#edt button,#scf button{padding:10px 14px;border-radius:12px;background:#333;color:#fff;border:0;font-size:15px}
-          #scf{display:none;gap:6px;padding:8px;overflow-x:auto;justify-content:center}#scf button.on{background:var(--ac)}
-          #cam,#edt{display:flex;gap:8px;align-items:center;justify-content:space-around;padding:12px 8px calc(env(safe-area-inset-bottom,0px) + 14px)}
-          #edt{display:none}
-          #shot{width:70px;height:70px;border-radius:50%!important;background:#fff!important;border:5px solid #888!important;padding:0!important}
-          #otx{flex:1;margin:10px;width:calc(100% - 20px);padding:12px;border-radius:12px;border:0;background:var(--cd);color:var(--tx);font-size:16px}
-          
-          #set .sw{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}#set .sw input{width:36px;height:30px;padding:0;border:0;background:none}
-          #set .sw span{display:flex;gap:6px;flex-wrap:wrap}.s1{width:30px;height:30px;border-radius:50%!important;border:2px solid #8887!important;padding:0!important}
-          .hl2{background:#ffe600;color:#000;border-radius:2px}.hl2.cur{background:#ff8c00}
-          
-          #ht{display:flex;gap:8px;overflow-x:auto;margin:8px 0}#ht button{padding:8px 14px;border-radius:18px;background:var(--cd);white-space:nowrap}#ht button.on{background:var(--ac);color:#fff}
-          #perm{display:none;background:var(--cd);border-radius:14px;padding:14px;margin:8px 0;line-height:1.5}#perm button{margin-top:8px;padding:10px 16px;border-radius:12px;background:var(--ac);color:#fff}
-          #dsc{font-size:13px;color:var(--mu);margin:4px 2px}
-          .box select{width:100%;padding:11px;border-radius:10px;border:1px solid #8885;background:var(--bg);color:var(--tx);margin-bottom:10px;font-size:16px}
-          
-          #edb.on{background:var(--ac);color:#fff;border-radius:12px}
-          .perr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#b00;font-size:14px}
-          </style></head><body>
-          <div id="home">
-            <h1>📚 Okuyucu</h1>
-            <input id="hs" placeholder="Dosya ara..." oninput="rec()">
-            <div id="tl"><button onclick="scOpen()"><i>📷</i>Tara</button><button onclick="scOpen(1)"><i>🖼</i>Resimden PDF</button><button onclick="mgOpen()"><i>🧩</i>PDF birleştir</button></div>
-            <div id="fc"><button class="on" onclick="fl(this,'all')">Tümü</button><button onclick="fl(this,'pdf')">PDF</button><button onclick="fl(this,'ofis')">Ofis</button><button onclick="fl(this,'kitap')">Kitap</button><button onclick="fl(this,'resim')">Resim</button></div>
-            <div id="ht"><button class="on" id="t1" onclick="htab('dev')">📱 Telefon</button><button id="t2" onclick="htab('rec')">🕘 Son açılanlar</button><button onclick="fmOpen()">⚙ Dosya türleri</button><button onclick="devScan()">↻</button><button onclick="erOpen()">🐞 Hata kaydı</button></div>
-            <div id="perm">Telefondaki dosyaları listelemek için <b>Tüm dosyalara erişim</b> izni gerekir.<br><button onclick="askAll()">İzin ver</button></div><div id="dsc"></div><div id="dv"></div><div id="rc"></div>
-            <div id="emp">Henüz dosya yok.<br>Sağ alttaki <b>＋ Dosya aç</b> ile PDF, Word, Excel, PowerPoint, EPUB, resim ve daha fazlasını aç.</div>
-            <button id="fab" onclick="fmPick()">📂 Başka yerden seç</button><input id="f" type="file" multiple hidden>
-          </div>
-          <div id="top"><div id="row"><button onclick="bak()">←</button><div id="ttl"></div><button id="edb" onclick="edTog()">✏️</button><button onclick="mn()">⋮</button></div>
-            <div id="sb"><div class="r"><input id="q" placeholder="Ara..." onkeydown="if(event.key=='Enter')sr()"><button onclick="sr()">Ara</button></div><div class="r" id="sr2"><input id="q2" placeholder="Yeni metin"></div><div class="r" id="sr4"><button onclick="gh(-1)">◀ Geri</button><span id="cnt2"></span><button id="skp" onclick="gh(1)">Sonraki ▶</button></div><div class="r" id="sr5"><button class="pri" onclick="rone()">Değiştir</button><button onclick="rall()">Tümünü değiştir</button></div><div class="r"><label><input type="checkbox" id="r3"> Büyük/küçük harf</label><label><input type="checkbox" id="r4"> Türkçe karakter farkını yok say</label></div></div></div>
-          <div id="menu"></div>
-          <div id="doc"><div id="paper"></div></div>
-          <div id="pdfv"></div>
-          <div id="iv"><img id="im" alt=""></div>
-          <div id="bk" class="ta"><div id="bkc"></div></div>
-          <div id="stabs"></div><div id="pill"></div>
-          <div id="set"><button onclick="ch('fs',S.fs-1)">A−</button><button onclick="ch('fs',S.fs+1)">A+</button><button onclick="ch('th','a')">Açık</button><button onclick="ch('th','s')">Sepya</button><button onclick="ch('th','k')">Koyu</button><button onclick="ffOpen()">Yazı tipi</button><button onclick="ch('lh',S.lh-.1)">Satır −</button><button onclick="ch('lh',S.lh+.1)">Satır +</button><div class="sw">Sayfa <span id="sw1"></span><input type="color" id="c1" onchange="ch('bg',this.value)"></div><div class="sw">Yazı <span id="sw2"></span><input type="color" id="c2" onchange="ch('fg',this.value)"></div></div>
-          <div id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="pgl"></div></div>
-          
-          <div id="fm" class="dlg"><div class="box"><h3>Dosya türleri</h3><div id="fmb" onchange="fmCnt()"></div>
-           <div class="bt"><button onclick="fmAll(true)">Tümü</button><button onclick="fmAll(false)">Hiçbiri</button><button class="pri" id="fmgo" onclick="fmGo()">Uygula</button></div></div></div>
-          <div id="sv" class="dlg"><div class="box"><h3>Kaydet</h3><div class="bt" style="flex-direction:column">
-           <button onclick="scSave('pdf')">📄 PDF</button><button onclick="scSave('spdf')">🔎 PDF (aranabilir, OCR)</button><button onclick="scSave('jpg')">🖼 JPG (her sayfa ayrı)</button>
-           <button onclick="scSave('ocr')">🔤 Metne çevir (OCR) → TXT / Word / Excel</button><button onclick="$('sv').style.display='none'">Vazgeç</button></div></div></div>
-          <div id="ot" class="ov lt"><div class="hd"><button onclick="$('ot').style.display='none'">←</button><b>Metin (düzenle)</b></div><textarea id="otx"></textarea>
-           <div class="ab"><button onclick="otSave('txt')">TXT</button><button onclick="otSave('doc')">Word</button><button onclick="otSave('xls')">Excel</button></div></div>
-          <div id="pe" class="ov lt"><div class="hd"><button onclick="$('pe').style.display='none'">←</button><b>Sayfaları düzenle</b><button class="pri" onclick="peApply()">Uygula</button></div><div id="peg"></div>
-           <div class="ab"><button onclick="peAll()">Tümünü seç</button><button onclick="peRot()">↻ Döndür</button><button onclick="peMove(-1)">◀</button><button onclick="peMove(1)">▶</button><button onclick="peDel()">🗑 Sil</button><button onclick="peExt()">📄 Seçileni ayrı PDF yap</button></div></div>
-          <div id="mg" class="ov lt"><div class="hd"><button onclick="$('mg').style.display='none'">←</button><b>PDF birleştir</b><label class="pri" style="padding:8px 14px;border-radius:10px;background:var(--ac);color:#fff" for="mgi">＋ Ekle</label><input id="mgi" type="file" multiple accept="application/pdf,image/*" hidden></div><div id="mgl"></div>
-           <div class="ab"><button class="pri" style="background:var(--ac);color:#fff;flex:1" onclick="mgGo()">Birleştir ve kaydet</button></div></div>
-          <div id="sc" class="ov"><div id="sct"><button onclick="scX()">✕</button><span id="scn"></span><button onclick="scDel()">🗑</button></div>
-           <video id="cv" playsinline muted autoplay></video><canvas id="ec"></canvas>
-           <div id="scf"><button data-f="orig" onclick="scF('orig')">Orijinal</button><button data-f="mag" onclick="scF('mag')">Sihirli</button><button data-f="gray" onclick="scF('gray')">Gri</button><button data-f="bw" onclick="scF('bw')">Siyah-Beyaz</button></div>
-           <div id="cam"><label for="gf">🖼</label><input id="gf" type="file" accept="image/*" multiple hidden><button id="shot" onclick="shot()"></button><button onclick="scDone()">✔ <span id="cnt">0</span></button></div>
-           <div id="edt"><button onclick="scNav(-1)">◀</button><button onclick="scRot()">↻</button><button id="crb" onclick="scCrop()">✂ Kırp</button><button onclick="scAdd()">＋</button><button onclick="scNav(1)">▶</button><button onclick="$('sv').style.display='flex'">💾</button></div></div>
-          
-          <div id="ff" class="dlg"><div class="box"><h3>Yazı tipi</h3><div id="ffl"></div><div class="bt"><button onclick="$('ff').style.display='none'">Kapat</button></div></div></div>
-          <div id="at" class="dlg"><div class="box"><h3>✏️ Yazı ekle</h3><textarea id="atx" rows="3" placeholder="Yazı..."></textarea>
-           <select id="atf"><option value="LiberationSans">Liberation Sans (Arial)</option><option value="LiberationSerif">Liberation Serif (Times)</option><option value="LiberationMono">Liberation Mono (Courier)</option><option value="Carlito">Carlito (Calibri)</option></select>
-           <div class="bt"><input type="number" id="ats" value="12" min="4" max="120" style="width:80px;padding:10px;border-radius:10px;border:1px solid #8885"><input type="color" id="atc" value="#000000" style="width:54px;height:44px;border:0;background:none"><label><input type="checkbox" id="atb"> Kalın</label><label><input type="checkbox" id="ati"> İtalik</label></div>
-           <div class="bt"><button onclick="$('at').style.display='none'">Vazgeç</button><button class="pri" onclick="atGo()">Ekle</button></div></div></div>
-          
-          <div id="ed" class="dlg"><div class="box"><h3 id="edtl">Düzenle</h3><textarea id="edx" rows="5"></textarea><div class="bt"><button onclick="$('ed').style.display='none'">Vazgeç</button><button class="pri" onclick="edGo()">Uygula</button></div></div></div>
-          <div id="er" class="dlg"><div class="box"><h3>🐞 Hata kaydı</h3><textarea id="erx" rows="9" readonly></textarea><div class="bt"><button onclick="$('er').style.display='none'">Kapat</button><button onclick="ERRS=[];LS.errs='[]';erOpen()">Temizle</button><button class="pri" onclick="try{navigator.clipboard.writeText($('erx').value);$('info').textContent='Kopyalandı'}catch(e){$('erx').select()}">Kopyala</button></div></div></div>
-          <div id="info"></div>
-          <script src="pdf.min.js"></script><script src="mammoth.js"></script><script src="xlsx.js"></script><script src="jszip.js"></script><script src="pdflib.js"></script><script src="fontkit.js"></script><script src="tesseract.js"></script>
-          <script>
-          var $=function(i){return document.getElementById(i)},LS=localStorage;
-          var ERRS=[];try{ERRS=JSON.parse(LS.errs||'[]')}catch(e){}
-          function logErr(m){ERRS.push(new Date().toLocaleTimeString('tr-TR')+' '+m);if(ERRS.length>40)ERRS.shift();try{LS.errs=JSON.stringify(ERRS);$('info').textContent='⚠ '+String(m).slice(0,140)}catch(e){}}
-          window.addEventListener('error',function(e){logErr((e.message||'hata')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)});
-          window.addEventListener('unhandledrejection',function(e){logErr('söz reddi: '+String((e.reason&&e.reason.message)||e.reason))});
-          function clean(h){var d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,link,iframe').forEach(function(n){n.remove()});d.querySelectorAll('[style],[width],[height],[class]').forEach(function(n){['style','width','height','class'].forEach(function(a){n.removeAttribute(a)})});return d.body.innerHTML}
-          function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-          function norm(p){var a=[];p.split('/').forEach(function(s){s=='..'?a.pop():s!='.'&&a.push(s)});return a.join('/')}
-          function P(s){return new DOMParser().parseFromString(s,'text/xml')}
-          /* Türkçe/Unicode düzeltme */
-          function fx(s){return s.normalize('NFC').replace(/\u00AD/g,'').replace(/\uFB01/g,'fi').replace(/\uFB02/g,'fl').replace(/\uFB00/g,'ff').replace(/\uFB03/g,'ffi').replace(/\uFB04/g,'ffl')}
-          function rtf(t){var o='',d=0,sk=-1,i=0;while(i<t.length){var c=t[i];
-            if(c=='{'){d++;if(sk<0&&/^\{\\(\*|fonttbl|colortbl|stylesheet|info|pict)/.test(t.substr(i,12)))sk=d;i++}
-            else if(c=='}'){if(d==sk)sk=-1;d--;i++}
-            else if(c=='\\'){var m=/^\\([a-z]+)(-?\d+)? ?/i.exec(t.substr(i,40));
-              if(m){if(sk<0){if(m[1]=='par')o+='\n';else if(m[1]=='tab')o+='\t';else if(m[1]=='u'){o+=String.fromCharCode(m[2]<0?+m[2]+65536:+m[2]);if(t[i+m[0].length]=='?')i++}}i+=m[0].length}
-              else if(t[i+1]=="'"){if(sk<0)o+=new TextDecoder('windows-1254').decode(new Uint8Array([parseInt(t.substr(i+2,2),16)]));i+=4}
-              else{if(sk<0&&'\\{}'.indexOf(t[i+1])>-1)o+=t[i+1];i+=2}}
-            else{if(sk<0&&c!='\n'&&c!='\r')o+=c;i++}}
-            return o}
-
-
-          var DB;
-          function db(){return DB||(DB=new Promise(function(r,j){var q=indexedDB.open('ok',1);q.onupgradeneeded=function(){q.result.createObjectStore('f')};q.onsuccess=function(){r(q.result)};q.onerror=j}))}
-          async function dbs(k,v){var d=await db();return new Promise(function(r){var t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}
-          async function dbg(k){var d=await db();return new Promise(function(r){var q=d.transaction('f').objectStore('f').get(k);q.onsuccess=function(){r(q.result)};q.onerror=function(){r(null)}})}
-          async function dbd(k){var d=await db();d.transaction('f','readwrite').objectStore('f').delete(k)}
-
-          async function toHtml(ext,buf){
-            var dec=function(){var u=new Uint8Array(buf);if(u[0]==255&&u[1]==254)return new TextDecoder('utf-16le').decode(buf);try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1254').decode(buf)}};
-            if(ext=='docx')return (await mammoth.convertToHtml({arrayBuffer:buf})).value;
-            if(['xlsx','xls','xlsm','xlsb','ods','csv'].indexOf(ext)>-1){
-              var wb=ext=='csv'?XLSX.read(dec(),{type:'string'}):XLSX.read(buf,{type:'array'});
-              return wb.SheetNames.map(function(n){return '<div class="sh" data-n="'+esc(n)+'"><div class="tw">'+clean(XLSX.utils.sheet_to_html(wb.Sheets[n]))+'</div></div>'}).join('')}
-            if(ext=='pptx'){
-              var z=await JSZip.loadAsync(buf),ns=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n)}).sort(function(a,b){return a.match(/\d+/)[0]-b.match(/\d+/)[0]}),o='';
-              for(var i=0;i<ns.length;i++){var x=P(await z.file(ns[i]).async('string'));o+='<h3>Slayt '+(i+1)+'</h3>';
-                x.querySelectorAll('p').forEach(function(p){var t=Array.prototype.map.call(p.getElementsByTagName('a:t'),function(n){return n.textContent}).join('');if(t)o+='<p>'+esc(t)+'</p>'})}
-              return o}
-            if(ext=='epub')return await epub(buf);
-            if(ext=='fb2'){var x2=P(dec()),o2='';x2.querySelectorAll('body p').forEach(function(p){o2+='<p>'+esc(p.textContent)+'</p>'});return o2}
-            if(ext=='cbz'||ext=='zip'){var z2=await JSZip.loadAsync(buf),im=Object.keys(z2.files).filter(function(n){return /\.(jpe?g|png|webp|gif)$/i.test(n)}).sort(),o3='';
-              for(var j=0;j<im.length;j++)o3+='<img src="data:image/jpeg;base64,'+await z2.file(im[j]).async('base64')+'">';return o3}
-            if(ext=='rtf')return rtf(dec()).split('\n').filter(Boolean).map(function(p){return '<p>'+esc(p)+'</p>'}).join('');
-            if(ext=='odt'){var z3=await JSZip.loadAsync(buf),x3=P(await z3.file('content.xml').async('string')),o4='';Array.prototype.forEach.call(x3.getElementsByTagName('*'),function(n){var h=n.nodeName=='text:h';if(h||n.nodeName=='text:p'){var t=n.textContent;if(t.trim())o4+=(h?'<h3>':'<p>')+esc(t)+(h?'</h3>':'</p>')}});return o4}
-            if(ext=='doc'||ext=='ppt'||ext=='xls')throw new Error('Eski .'+ext+' desteklenmiyor, DOCX/PPTX/XLSX olarak kaydet');
-            if(ext=='html'||ext=='htm'||ext=='xhtml')return clean(dec());
-            return dec().split(/\n\s*\n/).map(function(p){return '<p>'+esc(p)+'</p>'}).join('');
-          }
-
-          async function epub(buf){
-            var z=await JSZip.loadAsync(buf),rd=function(p){return z.file(decodeURI(p)).async('string')};
-            var op=P(await rd('META-INF/container.xml')).querySelector('rootfile').getAttribute('full-path');
-            var opf=P(await rd(op)),dir=op.replace(/[^/]*$/,''),man={},out='';
-            opf.querySelectorAll('manifest item').forEach(function(i){man[i.getAttribute('id')]=i.getAttribute('href')});
-            var rs=opf.querySelectorAll('spine itemref');
-            for(var k=0;k<rs.length;k++){
-              var hp=norm(dir+decodeURI(man[rs[k].getAttribute('idref')])),d0=hp.replace(/[^/]*$/,'');
-              if(!z.file(hp))continue;
-              var doc=new DOMParser().parseFromString(await z.file(hp).async('string'),'text/html');
-              doc.querySelectorAll('script,style,link').forEach(function(n){n.remove()});doc.querySelectorAll('[style],[width],[height],[class]').forEach(function(n){['style','width','height','class'].forEach(function(a){n.removeAttribute(a)})});
-              var ims=doc.querySelectorAll('img');
-              for(var m=0;m<ims.length;m++){var s=ims[m].getAttribute('src');if(!s)continue;var fl=z.file(norm(d0+decodeURI(s)));
-                if(fl)ims[m].setAttribute('src','data:image/jpeg;base64,'+await fl.async('base64'))}
-              out+='<section style="margin-bottom:2em">'+doc.body.innerHTML+'</section>';
-              $('info').textContent='Bölüm '+(k+1)+'/'+rs.length;
+          cat > payload.b64 << 'EOF'
+          /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4gf/g1JdADSbiLBXymXIPZmcoovNvTmnF+OaKUS8GEl5
+          rt9K7bjT5RrK3kmU60lPwKw3Ot+QeLV5QGgRkmzXbWoHRee6l3BBNKrfwRWEqfav3FG5rbN3kK5l
+          vUmNA02H1+PBHlB/XfYjcizCePw4qtnY/HWiIpVCh+Y/BVJAIw2t/2OxtTEcPjQA7taokgTRMXoP
+          K0v5EYFfJKqrqVExAKLLey7MNwBVQL58eekiHoa4NtSuoiHBT8fA0ciQfs5lCCVHr9Um02lFpllH
+          /kNvDSFrn5MPjbBMzuEsYiTARP4vqQauFANQU2bDaGY+Em3hPUtsx+S08POvjkz6jALDClVC/dyG
+          QSGWOnHD9wo3sZLmT9ukKna7q7fFQRuGz3I9Xpume19vm/RCIgwxw6hE+/SgVzsDm74J7/HgSpTD
+          VKxTz1b4Q7a/RjBjBDu9mGY3cmGjHQMhUMfbjCiJgs0p5SgQNkZbgcTLaJpW9ZfrD8eXXONFNEXP
+          t6YFJY1IHY+hBJ+cDUqcfJ6YNW4GtkVBCmvj2J9wzcZoOdr39cTv+3Q2RUUpqxvq/sD1ioZqseJi
+          vdybR92z2QBEKhmfonZlnErPXyrvDWpb/HE5IkfCGAw2A5GIdcebcpdjw9lFKmArHRS4EaU5ShUj
+          T82B46ZHinMkVwwDcaZjX6hRfdFwY8eXw9TbA5rY39UbMTlHBToMviRQsF0GQw4vLPRhxsaQn3Tp
+          1ALO1EsvyfuHSMSzrU4zilC0BujostuSOdiMbmIW0I2u10AFlNpYSccdMaQs/HtuJRMELLU2g7g1
+          JK4Xd7NuajUtmu5U2dIoNWgw1phebX0WJbZTweJiQK2D2gp0+uoLkORPqrRGWYxbwyJfAq2qJin3
+          fo7GM85YZ5Bknia7VSBz8k+HEtDxlMyPUHpEMtXaWwpUFMP7RVjeIj58kfSP1EXQgdeoublET0Xn
+          a8wc7cpd2UnXGmdNA6Ml/kZpydFJa3G1ACQsDT7voohHCimIkLREAjHQL1lNw5x1mbbAaZKWsuwA
+          BJesxZ9KO2zDj5bAJKHT4Wd5dChMw+uxI0Kc8QCuh5mvC+hJg3HqyFfrRzEzU6wcqtx1GkskhC1c
+          x73aeqXq/oC/5Z/6EdrPSgXX2mdpyqePes9f4laVLRzO5OdntQydLu2eQD3iqtC257lHrZvECVW3
+          /fEZk56/oV1dEJxaEzGDQq5e4+HHuE1Lhtf1spsxey3E/n7X55NIU0RjD/kxAdawNhDQ7H9EUfac
+          /TT1P/20Ie/EK9tHQ0BQQR7GG8uKroWPcxlFpNobsGA97+Gtu8WJ9Jd2/YOxqmVvnfWMIvrp4BfF
+          8+i9nbc72A7H3Hv7PtaSjLuelrXCvBQM1uh4nFa42fx3wHagk/h7YXFVqFJJnBGUrRJiNyZ8EWq4
+          9nbzyhdo02Lz7+WS0EoKIZLFGkp0Yw99mBgmoQ9ypGQS9TZq7Pj1qu1H33zc2w512UDcPci/2mhX
+          SNETC/LuMMGIJb5/sZQZUr/5BGOIcLkrPwc3RZlsE6t2sdC6tfD187e+FB3t0DOAlJZxWYCgE/39
+          d06BuLfB1yRapEAWkBHhvBbgytE7cNB9gvCPrwlj9V82EYj0ifCw2LXeUBu5pKi9EAufXzgVkZE/
+          mKLi8RCsAQuD/Q4+18H0+ptmZWSIkNwChHuUEN14WYVUD7I6Xhdd0+a9unNh2cVh/qIph4uOHr7V
+          XZ+DyhB4zLd+OPxmAgcR/SOtWX+KGzBno7NB07yW3mJXv6G/2hHcxfrgzW9dj1fHPa+4Z1ILHn5r
+          GMeWQ8LiyobAu03zYZUtkAid8sBAt0cb/zOzvYbgh80hobXL67HFAnSwSRKV5srXij8toPHKppEz
+          hxStV3VEQbgQ0jScuWLf//nZumhfrp0Cl6SSYTnulzISqungyBb8CzlhZYXpWqX9wGVbxBmO7e+Y
+          8Bkp52gZDnB3PuMagVTkzL2mT5vmYLBL12O7XgCpZZbmv+ZnTcnRNRyhijTQo6dvDRquw9tirCMh
+          H4D03LERZQqsTqPDhsqO9SyZkC4QjO5YB4HKGDootDhPBDUd6dfnsZxvwPcfRi7S4cUiC/EJZc+e
+          XLUXUXZJA6CtxFcbG0XsfA7qMMX6yWIFTlyyiNF+JqQr9Fs91jG7YeAwomcGizuYCAepiwMIIxlx
+          0loi17YCvZUs15mi8Tyv637C9RAZSB4E6Zy5gzyJGX4P2ttGQ45ODE/w2vFoUjQbey670eKNnOyS
+          reHFikjmUU7Sjfg52KXykXKE17i8B8lz0PKPfcraWjP8OJUwOiqhDfOPyGs3FTRl9ibEJ2OmzaNB
+          YVfYCyLnsu9u8delOORMm9san6KSW7pk+xcY6PeuyzYUw7gvebdDkUJBn/GbLpL4Ctouw2tojsc5
+          +V3nal7kA7JPZXhy75tKgnxj/mOO6K4HDo4uB+v3ZPfkyPHx2t0EU0aEBcrhka8e41pnwlAVzepk
+          ltzurEAlgfZdRrZL0s22T6wQrWbY6EHcLwACcKJ7nXtQc0owuGpOLW3D9FeHwQIW8TRf+O/UmxM3
+          CrMgd2zApxAKE14NgwxlQf7yk8a5fi2dIvydqEwXRbht5Nx8byxT5eYjVL/c4yEVV21McV9RqJyJ
+          S2n7PrNKC8inDNmdHkTGzwn0oAM6PokXkPXH2DdgrqSFCEyeRPm7bfXVKvpSjP12uM/K4mRATpL/
+          +XOYIv/BYq/DdS7IB3CFsXl0OxpozpUmQgmeYlL8L5DJpx84gq6YSPaOe6A6qGkxFof796FwzpJQ
+          O1hHKTFh36FKK4qv1kLqJU08WSAquTBTqVdBgJTFDuW8BqGK7fA0hYr9uuBhi39PW8vBkk20Xans
+          Hi/u3MFKGBn4dBUmhtvvJpSSsIIJ2NjqtA+XH/1Lb34yn4HGKpOzeMuOCs2Ka04oC7fOpiumKZ4E
+          Tc4hVNc+DmXxVmtHAj+oC28MngjGLoeZOCCWf6KS1PF+sU+YWNIMnslwObUWogNxBBpN+rFgIoi4
+          NNcViHHnoO+Fop73YkO24IZj+AovhpIyt0WUMTik98gSCpU/Q8aM90te7k18Oj+HJfc6IKarSGZ9
+          l/nB/fbntYXW9viYuRhXdphZjfTh9a7KwtGfprn6g7qQSv7mnit2OvRHMNwuOnBwwc++X/14diJN
+          h4wYRmQd3F0obRAWnX83QurMH86pJr6+zAiB9IL6AjLgj1BbUpRXhI4dWszuBVKq7NFHxlz/aX6S
+          0FS/PQd8mmnQgDUmUfYRRCEaCCkZ2NuAcOZpe2/RVLJXYXiQoJ91nS5e1zXiCYzy10h+gKxb/Ob4
+          duXPv1axqmOMPhNjz+GywOSqE1OFIPTtMu34gveoKNLb2Z+eQ1KuYcodO4+2GM+w6jJbH/18ewcZ
+          e1J106uAxO5y+5HrIL/8fqCKQ+gOGHRT0UNlZVFLeIrwL16CXwQPIRJRw0Q5+09Aa6SMRZbpWRK9
+          nGE7wEuosl9LF3wmaWAjhmPHbU5aqA2nqwxlT9ujSgjFQVSy9OjPT4yTCAac/L6Znsparwb+WbvZ
+          GwID42tE+LTucwM/HHiAkBbFduEF0/7dju3tAEIjQjVhHVQA3jDu3a7Npt7GtR8YIkBH1a9eEtPI
+          0flheHNUv1Dt7cCcXjWAozIvumg5GxYQPrzeX+mux7+GOj/3zEfG0slZjX4Fh4tUYJAOddR3lAn1
+          jB7/zEwkcSLAFrfzex6VmbJYfDUPGARyspaL8OlAQaNfW01ghwt/Ue0OjxugVPxgTvDNGJIVkjJ7
+          Gvc7EbeIz7FFDot0At6Lb7pboWqvCrcRC9JVZx79Sqp+smWVKH7D6wyQ5iQ/XZCAPgecC2Pgn8bS
+          IkJw7rHz4Lw+kUYNlFkr2ycaxr/q6UsV6JsUG/SZ80schuFiyvKCbeVLXhrIrCWLO5wnxZYs1Wu0
+          hN9qkZWiDa3Ahjkma7DTflVkCJm64dvpCnmkxsTtEwg9mAon7mRvQdoWuXvLxEewnHgzwj1skeL5
+          4ijGheZoEMO2jZs3uGEIs+bAFBDQ7Hy625dwAi9T+sf7MnfqbsQMnS+EALzl94YHQP736zaE1I63
+          4K3tuLjC+13U6xleiyaL5t+5yNlCZNZuyB2F6LtPVg/n0yYvdTMZlcqt7QzaK5rovMl11B/wZYYi
+          v7Y2EUUWgux1o+fS/sbgxSFFYCySGGj+CPy+qsOWJMVdbGm2MCqlkezjqxnUBjxhx8al/TEyGV7F
+          sYamnN5JdEm8FakAgEiT5KFKuy+8aj8HE/Y8YZ4D58X4bRFxS6oxkO8hpmwwsgUEl7OsYa5aYh+o
+          FjLGkcdKbE0v6NEhp5+TW7pNkuznKCU3+GsXThEq2Ine6YoZOmaHm03r6hwNDt7JZho1Qm6j/3ub
+          T0jhlyrcSJ/gnjxJvmf2ytEcYuZCDHC8/uSacGhkbbU+D+zvD4pR0fHZYLhtOio09pucQMOcZz8z
+          58MYZukzAMw/ojec/lKZUUifqJ9cuGFxnUUWYmW8/dHGNQl/5rXLVhnPKBk/g2pdpql5vw47n66P
+          VYuU7boGzRIn8gYgLq9uoQMvWyIla6HUCz65c3XUGgpeQ/HbltCg7AfnV9tH5SGMrqhhzaBT8/wv
+          R0Q0+GvQ5KmrqdYEsHAB3StrxXVmQ9wmUz9xJ0j5amR8dHPT5ioOiuc3aNuchjVyybjeT/MpnkDH
+          Eg1WfiXxcVVN6otLGT2wxGSBXTcGv5xAGavs2ptDLZrGDn0b6LyXXmfW6CepTCBoMKighfKiwo4h
+          C/igKBeyt/rZB0QthauzmUNNfWOdu1r3Se1aKkIdlwlbn2jFX2KTe3eJVAgHpPbdbKiXAHNEOUX5
+          2ByLEZYE//hKIICnsrf2ZRZPlKVKTDDt3mpg6otDCslszjKAL4K89V+pMbuBI4LyrBzQAOCl+BXp
+          5FdmcyYSzNwNzfq38aP++CIlgJSgfpF+/ZF2ORpKexdyGf2IwnnbtUKf0t+u/AWGVmHWfmk2/VZa
+          +GPm5Gibm4j4l1k1z8rBuLWfLmDn8uHpwEGdKhfFhuDBJiqVAq+pyoDD0P4Rf1gt6bCMOlx3amXb
+          OrETUXq81hKgvClDTq/C9LUVi8m88mTaA+PYHh9CN2ZCUCl5+k53eIsmy8MTW1j9nrylOsrc6AJP
+          g4c7Ju3UaGF7FaCHZxEBGdJigCKgl/c/4iprTd8edueSX5P4ZVOCxrggmF9D8rje+NjKopzXP5q3
+          FIcaGeq9C7Jl2mh5hekbReQqWjConDiNQbnpg5PooU1BLNv/eybQwi5z6oPw5u7l9X3/dbJjoMCf
+          9/plvfBlA7PG4YseqlG1HxzJ1YLfWuloyUUOj2gEF53BTMwDkx0u8aC2LU1ZB+SNnWiKetDCRAzi
+          Zpot5qdqQbq2mzbO5jJrXbpddLVXcSqMRjaacoqb1fr+WuSHBn2NitrNXzQIpXB7jmVnDzzjvbak
+          ElCuF+ny8FOYoYohEEixavXUUmJxwrNK2tFmODN+GHDk/uijT1efY6sKBzhmGgfZCn9IvNtkMoY2
+          g5QXwxLwUb3afRD6U2+J/ym1G9tEH3lQUdGv9yz+QlbNe0wYHZH9Pq10mRXHlt5zY46KP+EttF0m
+          eqv21O9zRguTkLGGgqnZ4isioOLTe606o2VxQ109qjaPQft3cc8Ahibma58GpQLGjuCVN0mz7Jqy
+          8LORntWuNw/nrvhw1KRXJaJTrQFKlmNmOH4A4jUDRu5e4cMTNwF1DP5Q/jdp2ox2cCAYgq9EkeJz
+          3u7RW6+GdeQ2mAk1EutP3nhh9yPmrY/1hT91Zlj8hycnB3X474q2R8iQXp9YLTKQpbx/6M2v47YQ
+          23ePEJ4spqC99JmvZIVqXgcDNEhZpj2Xh/OlnWR7c90Ik6dfwGVlaOpMaPaEo2S8/tWsCYNswe7K
+          Dmcxo5qfOWzrW029Z/j/+dxTerzqW5x/j2ar5WmeO0RfXCAF1FNGSyv1gCAI0xfKvbcDtYYLc7gE
+          rLH6aSr3p0B5kJcl+Z9XPu3tSHGJ2P9J0oemsrhPjsdfJOBKX2Qr2jjSDt/J1nR4vCkjY6P5UXeg
+          LGMvfBNZF2gYa7WHS0A/jPvjQ0GWsntF5e84a1g8epNl3dqTaleftPeWhKKaEcYcVDcmCRHqwd5A
+          32nMroN+bxy/gZXL4EtZt0cfpQtlcnbGmO8nwZu741eAelUSwggXQiUR2eS5HxTR1E/maICkrbs0
+          QmfDUnLJg2HGM7J3ZkAhddCT3Oj4GAlO7YFtkAC8ssAWVFrv5v9qM9a+u5qpoWp2lAyJ5Flmwj0G
+          q15kjT5qQUVxkMg/QjHuEY9QR0sIxE6ac7BMD+xv85UdhoqAqZBnSSnO1+pmEogDZuLOVz1DdVwU
+          jx2iMzxUahAzHEqyEM0ucpBwnqmMhosy9ykcgT+jLr6vnXQ338K1Zlj50sHXYSo+HfjD8jMyTwNY
+          pM5JRIV+ZguXHwCgOYjWgSFJvTEgxtX6qZ2kzGSfVrnU22cVQc0aY5NeEsM+R+3XLEDE710BYXzO
+          IfalVsix2ihJWag+C7EoapG1lM2KT2AyC04FtYOsCNb4Yemvh5I5efMZS4xeS2XIToS6njIxxS28
+          T/U+VR5PAmDsueSqxrxR+6a+Khl788ibEJkdEF84VfWlgsKO+JF8gpW6fZwd/HAI9pEZuPFwpL2w
+          ng9N634PlPG8vaWKoCcRmzliXOhOIZYn1cZMIu48XAnV7bAGlQyqwDHHymdTYMnsWGB4gpeyXETU
+          XsdNQZDcaoUZTVsJXVTr8L2F5IWCrglyRvb9TX/Wz8QRm8O8CLK7LDNhliSvMDS9qz6r1e9MLTAP
+          hSRC0HJtBpgBW7BqJoJRVgDRkoPufjpDkDajgv/Aj6X7AjPf6KU69eRrH2h4a+XtduX3r3DMFUZY
+          R8gq+oEnxw/1XOxAKhqfX2PI+aZtERQew5uvARPGAiGpultt7jTqkelpZV/waQZjUN1JeYomdcGV
+          ffTXig4iee9pPKAeoctJ+qUS9sr6Pxcqp1nIU7nsW85He+w5D++pP623puC6l8AqHX+fLOaY/Z6v
+          fDhkMfwp5hUfc5odaysS4Ja7xzQP1H2IDjwdsivqBi8eDtIf6spDTLDDFD0ee9qlV9S5Km0IX84C
+          crhpBDQPjPvXZthCdSYnCs4TWceOGhde5Irm48WGnXNpKZ/PdkDD3V0UaB9DEroFS9fLjMELeN+o
+          7Lqv2YMrX5Z9xwqAWbC/53CGiEHMjj4WlDPAkoEo0DdndLQkLVIkzALZgZflA7zJvPCW1C8Jwiki
+          mIsnzL+ENCM7Mdl4zv7m2hMsS8l4hZ5Ub/jwn4dkkiOb1Di0x3i1tpLjaGIoWumIVhUXuJWTd5ow
+          f6g1tJK0l35ueLfnzj2NqMuGp7n/04N4HIip3ugXYYYxE/o4wVCVIb3bYreqs+bNOze2SvoHWWUm
+          uQs5rAWMD6R6OC0v3/v3Qdq1IfPG67GLQ+3g42CJ5PgY2DXL1LsylMSncZjAzAcCD4erwd0InmHX
+          IQCakuP9dg4hQeDDloDDcESf9QWQ/0YRo9fMxuNd2uwQJvKwTk71m8nfiJiCkHd2kqdGzDFlM4Rd
+          k34dOfAAKgBTgtb1bWZvnrcvRML1GOT+1xtAnDg9vdXIBN/SJU2z4kZxnxF45Eo5ecKQV/savBYk
+          MSrWZO/gCUgrv6ot8/aqlzkoQIVjl2baU6Gp9+9mB7yLJMySM2nBxJ+G5ZN+9yiq1JjxlfDpV9+0
+          zTiuH+/tjMaXtModczfRd2x9rfJhsl1ncecF23x4qHal+oLR+v0NGqgHFq2jIQpZ7E1rwDQu632k
+          eJI8BtJTmksd3pWLuxuIoi5wZ2XLz4eAUwwXvFlTK9fGZuNpz5jywYzrVwmEoaGSvjLJ6aBjl8bp
+          2iHLAYmKU7AWZYYPN4dREiVWBYrhUKBINj5XryKBFVsr2cMIjDlJFFlULw7UGIuyI8NSqMhV0vq5
+          S1NLFP3yN7YVMPVoDUwps7/kuzXUq7yjzKB0JeZKoCAroX5hOuhSHQKeexAA5f3pT+LkFZaz3hzw
+          tpw8cJWVgysoiORZuZPOuAHXYsyLXODrU8j0RfEuXl+enCrwW2w9eZLHWjkIKr1phVJzJEAF76YV
+          LMAE7oy4g2Cu+jRCoKs7TuYXPezDwNlodqGKymuUnbIcm3h0smIp2PbWfw7/xmDiufkAw13FedsQ
+          8UYo8pKS6+OnApL+P9Hhvx7NEqGU/V8tttuc0dCf7a47fqAtVshemyts2qczbHmimmCS9f6gM+F4
+          qjwUtwK/+370Uv0u+eXlJR0uc/r/RXj1rIhjPHHjXpcmcCI9PN1FSPMKceSSkTnXlSP/0FwpslWm
+          N0W92OHjc0szwV7A7xdTGQ2g76CiNAeegboNYp/kRWbM2ecaABLUqXqCMIPhChYEH9GVVZRuxQd+
+          s6cIGW2AvJ+N1BKjDCwDNI2tLsbo9HDsOokLupq59wiKOf1sgiupI3RWkb97Nn/2/7x5WD8/cNdj
+          tIoTbR204bTuMiGLHubSoNR8ZY7MZK3grUcLisbIqV7zFMGQoBjmT752HORb5QGtiJ36Uhr4yp77
+          HqSLuNI6G47MGgfcD4KhXvruZwoQFMl5XhaX9MHDjHl45fVJKyAlFLN83EeZffm3/KzL1eIZU9iR
+          LJVofPhrxjalm9ZE5FAfWVwyE3Hl2XOyJSjfiPGqyWBeG8YlpVroDXjzYimgpmEJOTni0lWWIMaM
+          4O46avSxBnlJ4Kmgpl/BcnZTOpDmpG7R4dbaiP0dNuJWEDQKbRx/tuiQG+SxPY7kcHOJZxgoUjsd
+          UryAtr4mN8y+UYg7RZXYSfPLK7LkKe+SHhypUASWricHbjRJYAn5yMJgSY68YHRIs77VGsUbc1Gv
+          czFifY5IFVrFqL6aoPNi5dsvjREles//Ozu99K+HYdDFXZzHIOnLV1qyeQbOfsFd35vdUt9C8FYx
+          08Bsy10d8FvgBzrogiR9ocP82/nbPj4VJoRFNa6g4XxB9fHj82eNx1fj0fteUtZBzT7fDYV3XlFO
+          dTdiGDg5pl+RTxfAqHL+zXWc9fiFvEqf4UHYS4IJk5xZo5/w8pFlSy/hSQLJ3YfjmPKq34bQN4ck
+          YQd8mJy4LQHwn/A51FSAaDs7hrjFrW5k9H4tA8ZeY/WnFOqKQwX2TExLLZb7IJgEdmJiA4X24V14
+          kII9rM8JNeoag1iVLm4bpDqYVBp4GH5aLEq4xXrVPNfwrsW0P2wy8rwCMbKpT87PZWm2/bEvi89F
+          +DZF1YNA5sLZmpJztEUxETdL95YbNQedjOoLy2hCAq54Y6X7ZQoRE5KKkEiwKKa9daACPKyXS9e0
+          8jSbTyKjqRa3cUsi1nersDKerIi5vBVDW9ZSi586uKDwn7qmVDQjbK4kNnLNrKLXQZEH7hnk4nZi
+          jbE3o8AeVI6fkqNehvImC6+pBnqz/VBJ/KjchiiUpqp6rzRsWeVtvYPzayi70B8Kfd3id45Fg3LA
+          umXMVxwZiDTGOukw2xwGSjZJKzfqDasovlDlyzf+G0QX0/gk2uQs9sZB1Z1rSQgSavgkfifCeUhV
+          IhULy6lDaszoCdQEt6Ljou5PQy5lCyQs29Bf02YxKrq6FKjvnDXQH6RFqPayBwoZSKbf9nc++LsL
+          11LFXX2si4U7VCfALRSxD4Sd2U62bqaFbWsJFB7OVJ9m1mSDl2XZSbSWVboAdhfJG9du8Fr+yWsy
+          9JAjcDDmAvlqb7mrRBD1FZwW8T6HvPpJX+7q/I5fdq3VWWY8nPcOKpHrwQSMIm4tbMThdXkYHGkP
+          aPlJ6ovKZZf1a9KJsko+rIjiHGeQR1MUDcrmn4qot1DRUjcAb/aSVB3aiUrjcjOew2aMgTjZ0m+J
+          JCGpnvZtX0UxU4C5lo5o/cIsw+RF9smpviyJOVgQkyE7XOvNmqYboPwn51opNhBzLW9dbEuqAuVk
+          vah6d/lkMpGstZi0nZHiUbeNZHhb5Qd+Kjm4SrmN5G1SSd6fgQmxRY9nkto4+Amo4Rq0uN9Tc54L
+          pdYmsLP1yvvA2LEWMs32+ESbwRcXkLluh2HCaVzJ7+qf+RBT59P3LcQJAa/sZOTH53tPPwxwZDaz
+          20P9id4EjSnfyv7xcfrInVZyNtfm9dcrf7FaccCdX0yV+AUU0hCisE47nElasjxJk6tTmomwAAK3
+          eLc5cYilT90D4OaktExfJxomjHE1N8OKCH/PemEoLKq55RfNjObh372aHz5qSgOlz6hnn26TbTON
+          2+K7U3oJiszTLLQeGd5nHqgsgPOQJiLUgV2DpCRY3yc+hqOSb4EXbHmAUIH3geKoPDO9g4HUMwyj
+          qFuDMhre9F7uP3G+dnERfo9JrwQaJrJzU7+QwoHqI4iiWQZtf3JjiuYamHL4alTMQow1vxh6jtcL
+          3/u0ewkSg6tl8SzKD6MxJ2ENp4EeaMMXJNrj/CW8x2ZMTkMMVu4bs/j0YmzhwuON9hzVo74yXBWK
+          X/RXhVoUiA15fPTEzOxgjYHxNLa7o/r4Qnpnd/5SGEvqlzmSEyXnDq0BgMXPdr5vG5DFE74k24bB
+          T0PGruC/B6WuzG5mcIFfwut3xbqArpxaly3nRKlLNAe1hBLgJYgyvmBCxbph2IX+bjfAuYZdB9pt
+          gBxuHI/yV3jVyCb02yho63btB09vIW6i7iGFHpLIOKSON+JprueKNGcEaMYJY0I1xrnGsuJJ3IXd
+          oQSWOQCnnXVQahT5zVLR359GOZUMo/ffHRp/nq2EaBbHwbMUcgcR0yE9PxHBMRSF3qiw4qTNjKls
+          XQoWdbBNqUZMXqC7rIBD/JZKiHbKSntjcz1B56hGMZHYjKaaPZHs5GYzHljAtN/7Ea9AXrMi25hS
+          Y/7mHvvNjhuenMtx2NM9KKtMtX5Ygi6MT9pk5hyddPSNVb4nYu6L+OMYjHkZe8R/QLsNAaPTJwBY
+          Y373L7ZYcnWVwg4m0wp2EiQtCPV4PwndP4fQUIa0jxyoVBw/RPKtnrjwqz4PPMB8tPaYWnTT7+/R
+          e8JHUD8+bBLuFMlqJUP8n0FRq4bpS9jNXrz4XRZAWqb4UiSlyM5zAcBi9NdzhwgI+Jksi0NJFp0S
+          l5dG4LsbXSG4YkCrQk1qmBONTvjfDiJDSrJoDfEOV0Lp/oM9ld6K8ApbuvMu6snp0Qta7BdODXGW
+          mMA3OWnO7C9QXZb745MIO489uKdi81fVO31zqJmrvkLQwZr7oXrGHh1aLny1YFj0lo266lz2hOrE
+          3k9Db9/TRi5FI0EXAtdwVuqupaowCVRPLqb7IyvWq5M6PAsF5HILHfOs77Qg+8+Es+Tkl3KbSgzw
+          +LOgAu+q0I7cKszDl0VoDqg7cpEfD0wBwhUsJfxJ9PyRXV7P5Ff0Ci8+D6rECiMy+F9SOcyz6TaJ
+          HU5RlI6olGlXBaK83rihyd+PeJ1u0JfPGpeVIQCC4K1/hxjuSf8+k8d6M2n2/YoFJVn3Q0IHLYhY
+          7khGC8E7OqHSa/VNnQIllfb1A/5hqQSjgtgqlM8DY1uAliW1YNMFC+hsPNdwe6GP9L+09sW89Mm0
+          cyOyQSjf2k7i6aUF5NhgLrx6G65Z1Sihyz6+f0Kaouceoj1xoxxfxIrkKppxCBIjuyteyoY+W6v0
+          YtYtf4ieew5BpexsskQ0xbJsJagbYZ5apTG78kMLzaElhlf+j6BMxo44OnqdHMxjQKh+C4BePSvA
+          13T2nLBZlgD1sh/2hs06WIRbxfTgMzW9lvRyftriWgBiLgT5xMVOiduxln3paCQyPA8VcUvnXqCl
+          aNoZouEPn1l5yL4hCFJ0vTQUjekGVdaEWdCDJfmongnbfN0JgcruGigqSqegujRx1boBOK4GXZyM
+          rVAQNeO7T2Bvc1OnPDqmH7l+tIF1PxkZUtIVgj0akImtwYkq8oxoBV9woFYUMa48Y6iO0FYVB9vU
+          o2Ae8aBcBunvF+C6+ygvRG1klvZMTpbeZhUe5ffbWcJqSU8sxQ66TC/tsYwvAbr1R8ZRA/oigIYB
+          IjhKlbQEyD5hSa/iZFb4OCeHgb2vrvezsxirVTX3Qyel3GS2Ve95T8+Q37rw0bApA/CB+QJaoKDX
+          1JWFl8Wub1ygZ0DS3JplpwEfkdhd6kA7hIZ4nuIh8AXqliiD+NjpJGrFXdhnHtoQHDHckCNM0S81
+          5+SYisrh7Bipuh+7j64ZrRO6An8xJQ6fr28+tJHAfftDAeGze/BOIt1st7+9T1CEQXo2xleInmyS
+          GfPWc5GThfVgSkaeZEKDqaeUiUFM0say9vxcWS4g3Kb5CdF5t7OFqZSaAQxF0l5zQj9k/L07+1Ci
+          B4J/8dSAkINAjkbHoIPgGmPBGfPw7EhVMNfYHWAypL4jPaxKlFuwGqcRNL77eQe+FyJutvU+T6PN
+          o/3bOFI5WcEdF8eWkURqmz51haM358nkKEAg78L/FQbQAUXhiqJuVifpjQbyNQ4gp/4Ma01oFr7z
+          MIvJoBoolPpQy/i0uYNiZz0DgeyR/JzlricP5TGSGP5GpxzrhWShnFIJnO4AKYt65N7jzvMPmhNO
+          7+JzekQ37s18j/vayDLGgPTs5zq/QdkvmLvVuYPBDqAqHXMtium3IGcjdPttARBQzEoIySChpslN
+          M7/BweqW//R37C/V2eNLXGhFPTVzvg9smv/JrBujPJJyEwMFfpvgTRVxbpk4oc+YVHmWqAgTTYq3
+          RfIAcqBlFAVcW8YxDi0ZCpP7h2u5I9BJPKzK6DE21Ckn6IR7MDy4OO6dqxJjU7DVWGgLU1h3As1I
+          7/dU4RhF/QeZG2WEwFao5EbDYBP/4uNfeQ4uR0f1LdZQw8lzEEpY+wV39Wf24nyldPkEy0918uIa
+          OiwNAP3E6UxtpdJVu7kWn+uJahjVT8T1p9ZFHz5rff3Mruuxx1Lgeii1ann7ZFnacCrC7vvf9Ok0
+          mk/xzevOtImwB+4ecP+X0cmtmUsRQMtRIvXw2lAgDWpu2NXl21bTbrbRXHI+zastxGv/hBJBvTZL
+          Ae8wgGP6arZNmnUHmwxfsZhDm5Hu/NJW835lXlW0NzUyqo/3f9UQhksoaG7NbU+vAvNWw/261nX/
+          rh7AdIORupftMLVJyv58Ce/gsoNe1cj1FJOJWMYi9wmjHwR2vZ19gbyIlGIf5GTzgihqrzIGaBVy
+          TvDu/DyYXIgUHkUpssbojHP6cKik4oFQChYZXfAf1D3M7lPRg+pVUwMHmSPog0nBu/FZ1u9ctv5x
+          vDZQlG90vquvu2QxG8IWDd7Ro7iDvwpE4tgagfoyK9xrAFIE5cSc2YAhz5EN/BIJkUrgFRxLd57W
+          WovsmDf+BJoXuZPxz9S3ES3OD/8KSvThsvrE/RbjL+PS3nRGuEoOe0DoW4vv1ZVR4t99TxB4HK2I
+          dlxI+kctL4rIazpTKhftX5j1RwGqp4Yw0EZUMQlColOw4quLhW1MwZwh1OE89kE5fCwUkw09ohQO
+          3HlFfkgtja0SUWpoerSJ4/Q/7XMq5P2DRWpoRZZWpCTmA2IeAbi8Y2T++MjA7GCq2zL5dDGyy3hO
+          JmOQEAaYMQR+fFAbLf05qXqpmNdr6RVTjtnm3HmYw9jObSWdDuHAUUhRFdrm62Yv4X7C+jgFw18y
+          A/JXL4OH4u/jvnzE5xpm5yZlCMdEJ6j271ULfWKwFCJM0GLPGhcw3/3VqgungZk/Xr1HibfKDu0b
+          rao66jMhaBq60vHdMfqKFJWE0rH3HCQrr+jvGG5GJY7rxSnXYFJbDokjaDEfG6AtO1EM3rw5EvTr
+          sXvGoon7XKYmW7xMH1rgRd+ZXSH8lSwO2F6Io/0t9JHhmA/AgL5f678XjEOIk0WHPGGmy2ls4Dgd
+          HRCie4QQQVJ2AQNGiuOJYRKwUjf5J87AN6FJOjLCKly19v9/ENSXKg8Yy8ROvVOEoPWhz4lT1syJ
+          imK6h3sKmUPXdVelgnHkBKt00+ceOYnmtv+mtyVXsVAS6cP1U4/7WQyKZ+n09r/O/K2qDh1CKmE9
+          ZHgABzInclXBG0X4H7/G9T80Y/I84LqOlDbuimd9mq5kcYPdTPMbB0Zm/OYsC7+f84PFsjNDGwn2
+          Vy0SY1/q4ub7sCQbJTC7avAIPnwu6IedbhteuVVXChcFA9CVSrioHgQVg2SxeA3Q7EjJoa4NOO/p
+          yMVtHOetkQmy9o7lLAAa7weZSECeHL5g/FAw0Y4Yc5oV0aNs9YqmAqRqlWqNG6Uj7WoEU/ui85it
+          dZOBcaAO5V3onBgsOxJN1EiSOGKFDaNu5NWkxWaU7u5b2NEQWb3O/NxpkDSVE1aORpoQvwgSLJMv
+          iKafHmVp/jAdK3Igt5IWQOzR8wP2dx0Nz3z6eRmzoPWj9SMi/QQ8kbS9fsrfxViqORt7I5l52SUg
+          RmpMd9wax2b4bS1PouYSbH9nDHLDInHrvumJenwdbmU9OxLvFqKTnqIlyuIrXUzHs+qePcu2kjuu
+          6cT1oFQjYYmLa6gpb59ObH5DDPU7yF9BJikJjZCT/QmsVmMywGDQL7ZUEmJUszuR8fa6jMC7J6nR
+          yCTWlKZU0FKP8cJrijthIMpY5G3sWdxbwKFZKndCOQXa+3nQGhiZAbkhz9nyoH0dA4nbheTK8VB/
+          Oj7QQgTAXey7bmj0Gqm4U66LGm4rFu6N/tn/B0mw6OurbQSaAotokXwmmdO8leg2v104d+Kb8ns7
+          ecghs5cj3P7+A++C6IZ3VU/OmVycawPXHj9VLdjnogMb3dPLEv6hkji5lJSwrMYeKFE2c07VF6cg
+          CvEZ/tGOpDoqz6dCERVvSnX6iXLlGfPZj7lQdV2vZQX5bsSzP3xczbD9uMd1TX2vZQUODqN/Ndqa
+          9fALzYTB0i/5XZZPHWlI/Dhl4OR0+gOoGJXo/xS8QsIA/q6j4hRl2+Cwwwgsv0GrWBYwvj7ju7cR
+          TkzoiyRnWm8y8g/DjX3UxMa+6VbCYy2KVz71hyZzjVS1rEPuP6OQm04F6ChUAGX7pk9o92LtXtl2
+          FyGLlRUF4g8+KDpha5VgWLRWJRfQyr+uKgXCBqeKPJ37+MSk0btqnmjHNHKWZ5aIk2mLbFYsaBSN
           EOF
 
-      - name: Arayüz dosyası 2/5
+      - name: Uygulama verisi 2/3
         working-directory: app
         run: |
-          cat >> www/index.html << 'EOF'
-            }
-            return out;
-          }
-
-
-          /* PDF görünümü */
-          function zm(d){setZ(zoom*(d>0?1.5:1/1.5))}
-          function nt(){$('pdfv').classList.toggle('n')}
-          async function build(){
-            var v=$('pdfv');v.innerHTML='<div id="pw"></div>';var w=$('pw');w.style.width=(zoom*100)+'%';st=[];if(obs)obs.disconnect();
-            var b=(await pdf.getPage(1)).getViewport({scale:1});
-            obs=new IntersectionObserver(function(es){es.forEach(function(en){var n=+en.target.dataset.n;if(en.isIntersecting)rp(n,en.target);else rel(n,en.target)})},{rootMargin:'800px 0px'});
-            for(var i=1;i<=pdf.numPages;i++){var d=document.createElement('div');d.className='pg';d.style.aspectRatio=b.width+'/'+b.height;d.dataset.n=i;d.appendChild(document.createElement('canvas'));w.appendChild(d);obs.observe(d);st[i]={}}
-            $('pill').textContent='1 / '+pdf.numPages;$('info').textContent='';
-            var q=+LS['q'+key];if(q>1)setTimeout(function(){go(q)},400);
-          }
-          function go(n){var d=$('pw').children[n-1];if(d)window.scrollTo(0,d.getBoundingClientRect().top+scrollY-$('top').offsetHeight-4)}
-          $('pill').onclick=function(){if(!pdf)return;var n=parseInt(prompt('Sayfa (1-'+pdf.numPages+')'));if(n>0)go(Math.min(n,pdf.numPages))};
-          async function rp(n,d){
-            var s=st[n];if(!s)return;if(s.busy){s.again=1;return}if(s.done)return;s.busy=1;
-            try{var pg=await pdf.getPage(n),b=pg.getViewport({scale:1});d.style.aspectRatio=b.width+'/'+b.height;
-              var px=Math.min($('pdfv').clientWidth*zoom*(window.devicePixelRatio||1),4200),vp=pg.getViewport({scale:px/b.width}),c=document.createElement('canvas');
-              c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;d.replaceChild(c,d.firstChild);s.done=1}catch(e){}
-            s.busy=0;if(s.again){s.again=0;s.done=0;rp(n,d)}
-          }
-          function rel(n,d){var s=st[n];if(!s)return;s.done=0;d.firstChild.width=0;d.firstChild.height=0}
-          function setZ(z,cx,cy){
-            z=Math.max(1,Math.min(6,z));var v=$('pdfv'),w=$('pw');if(!w)return;
-            cx=cx==null?innerWidth/2:cx;cy=cy==null?innerHeight/2:cy;
-            var rx=(v.scrollLeft+cx)/w.offsetWidth,ry=(scrollY+cy)/document.body.scrollHeight;
-            zoom=z;w.style.width=(z*100)+'%';
-            v.scrollLeft=rx*w.offsetWidth-cx;window.scrollTo(0,ry*document.body.scrollHeight-cy);
-            document.querySelectorAll('.pg').forEach(function(d){var n=+d.dataset.n,r=d.getBoundingClientRect();
-              if(r.bottom>-900&&r.top<innerHeight+900){st[n].done=0;rp(n,d)}else rel(n,d)});
-            $('info').textContent=Math.round(z*100)+'%';
-          }
-
-
-          /* Arama (Türkçe duyarlı) */
-          var PT=[],hits=[],hi=0,acNote='';
-          var TF={'ı':'i','ş':'s','ğ':'g','ü':'u','ö':'o','ç':'c','İ':'I','Ş':'S','Ğ':'G','Ü':'U','Ö':'O','Ç':'C','â':'a','î':'i','û':'u','Â':'A','Î':'I','Û':'U'};
-          function trn(s,cs,ac){var o='';for(var i=0;i<s.length;i++){var c=s[i];if(!cs){var l=c=='I'?'ı':c=='İ'?'i':c.toLowerCase();c=l.length==1?l:c}if(ac)c=TF[c]||c;o+=c}return o}
-          function findAll(h,q,cs,ac){if(!q)return[];var H=trn(h,cs,ac),Q=trn(q,cs,ac),r=[],i=0;while((i=H.indexOf(Q,i))>-1){r.push(i);i+=Q.length}return r}
-          function splice(f,ms,L,b){var o='',p=0;ms.forEach(function(s){o+=f.slice(p,s)+b;p=s+L});return o+f.slice(p)}
-          function ts(){var b=$('sb');b.style.display=b.style.display=='flex'?'none':'flex';if(b.style.display=='flex')$('q').focus()}
-          async function pdata(n){if(!PT[n]){var pg=await pdf.getPage(n),tc=await pg.getTextContent({disableCombineTextItems:true});tc={items:applyEdits(tc.items,n,curBuf&&curBuf.__ed)};PT[n]={PS:paras(segsOf(tc),pg.view),vp:pg.getViewport({scale:1})}}return PT[n]}
-          function clearHl(){document.querySelectorAll('.hl').forEach(function(e){e.remove()});
-            document.querySelectorAll('mark.hl2').forEach(function(m){var p=m.parentNode;if(!p)return;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m);p.normalize()})}
-          function blocks(root){var o=[];root.querySelectorAll('*').forEach(function(e){if(/^(SCRIPT|STYLE|MARK)$/.test(e.tagName))return;var d=getComputedStyle(e).display;if(d=='inline'||d=='none'||d=='contents')return;
-            if([].some.call(e.children,function(c){var cd=getComputedStyle(c).display;return cd!='inline'&&cd!='none'}))return;if(e.textContent.trim())o.push(e)});return o}
-          function dsearch(root,q,ac){blocks(root).forEach(function(b){var w=document.createTreeWalker(b,4),ns=[],full='',n;
-              while((n=w.nextNode())){ns.push({n:n,s:full.length,l:n.nodeValue.length});full+=n.nodeValue}
-              var ms=findAll(full,q,false,ac);
-              for(var k=ms.length-1;k>=0;k--){var s0=ms[k],e0=s0+q.length;
-                ns.forEach(function(o){var a=Math.max(s0,o.s),z=Math.min(e0,o.s+o.l);if(z<=a)return;var t=o.n;
-                  if(a-o.s>0)t=t.splitText(a-o.s);if(z-a<t.nodeValue.length)t.splitText(z-a);var mk=document.createElement('mark');mk.className='hl2';t.parentNode.replaceChild(mk,t);mk.appendChild(t)})}});
-            return [].slice.call(root.querySelectorAll('mark.hl2'))}
-          async function sr(){var q=$('q').value;if(!q.trim())return;clearHl();hits=[];hi=0;acNote='';
-            for(var pass=0;pass<2&&!hits.length;pass++){var ac=pass==1;
-              if(mode=='pdf'){
-                for(var n=1;n<=pdf.numPages&&hits.length<800;n++){$('info').textContent='Aranıyor '+n+'/'+pdf.numPages;var D=await pdata(n);
-                  D.PS.forEach(function(p){var tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c=0;tx.forEach(function(t){ls.push(c);c+=t.length+1});
-                    findAll(full,q,false,ac).forEach(function(st){var els=[];
-                      p.forEach(function(s,i){var lo=Math.max(st,ls[i]),h2=Math.min(st+q.length,ls[i]+tx[i].length);if(h2<=lo)return;
-                        var r=vpRect(D.vp,[xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
-                        e.style.cssText='left:'+(Math.min(r[0],r[2])/D.vp.width*100)+'%;top:'+(Math.min(r[1],r[3])/D.vp.height*100)+'%;width:'+(Math.abs(r[2]-r[0])/D.vp.width*100)+'%;height:'+(Math.abs(r[3]-r[1])/D.vp.height*100)+'%';
-                        $('pw').children[n-1].appendChild(e);els.push(e)});
-                      if(els.length)hits.push({els:els})})})}}
-              else hits=dsearch(mode=='book'?$('bkc'):$('paper'),q,ac).map(function(m){return{els:[m]}});
-              if(hits.length&&ac)acNote=' (Türkçe karakter farkı yok sayıldı)'}
-            if(!hits.length){$('info').textContent='"'+q+'" bulunamadı';return}
-            gh(0,1)}
-          function gh(d,f){if(!hits.length)return;if(hits[hi])hits[hi].els.forEach(function(e){e.classList.remove('cur')});
-            hi=f?0:(hi+d+hits.length)%hits.length;var h=hits[hi];h.els.forEach(function(e){e.classList.add('cur')});var e=h.els[0];
-            if(mode=='pdf'){var r=e.getBoundingClientRect();window.scrollBy(0,r.top-innerHeight/3);$('pdfv').scrollLeft+=r.left-innerWidth/2}
-            else if(mode=='book'){var l=e.getBoundingClientRect().left-$('bkc').getBoundingClientRect().left;bp=Math.max(0,Math.min(bn-1,Math.floor(l/innerWidth)));bshow()}
-            else{var sh=e.closest('.sh');if(sh&&!sh.classList.contains('on')){$('stabs').children[[].indexOf.call(document.querySelectorAll('.sh'),sh)].click()}e.scrollIntoView({block:'center',inline:'center'})}
-            $('info').textContent=(hi+1)+' / '+hits.length+acNote}
-          var SW1=['#ffffff','#fbf0d9','#f4ecd8','#cce8cf','#e8eef5','#3a3a3a','#121212','#000000'],SW2=['#222222','#000000','#5b4636','#2d4a2d','#cccccc','#b0b0b0','#e8d9a8','#9ad89a'];
-          function swInit(){[['sw1',SW1,'bg'],['sw2',SW2,'fg']].forEach(function(a){var h=$(a[0]);h.innerHTML='';a[1].forEach(function(c){var b=document.createElement('button');b.className='s1';b.style.background=c;b.onclick=function(){ch(a[2],c)};h.appendChild(b)})})}
-          swInit();
-
-          /* Başka uygulamadan "Birlikte aç" */
-          window.chk=async function(){
-            var r=window.AndroidOpen&&AndroidOpen.pending();if(!r)return;var a=r.split('|'),p=a[0],nm=a.slice(1).join('|');
-            try{var u=(window.Capacitor&&Capacitor.convertFileSrc)?Capacitor.convertFileSrc('file://'+p):'/_capacitor_file_'+p;
-              var b=await (await fetch(u)).blob();op(new File([b],nm))}catch(e){$('info').textContent='Hata: '+e.message}
-          };
-
-
-          pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
-          var $=function(i){return document.getElementById(i)},LS=localStorage;
-          var S=Object.assign({fs:19,th:(matchMedia('(prefers-color-scheme: dark)').matches?'k':'a'),ff:'serif',lh:1.6},JSON.parse(LS.s||'{}'));
-          var pdf=null,zoom=1,obs,st=[],key='',mode='',sp=0,cur=null,dz=1,bp=0,bn=1,flt='all',ti;
-          var IMG=/^(jpe?g|png|gif|webp|bmp|svg|avif|ico)$/,SHT=['xlsx','xls','xlsm','xlsb','ods','csv'],BK=['epub','fb2','txt','md'];
-          var COL={pdf:'#e5484d',docx:'#2b6cff',doc:'#2b6cff',rtf:'#2b6cff',odt:'#2b6cff',pptx:'#ff7a1a',xlsx:'#17a05a',xls:'#17a05a',xlsm:'#17a05a',xlsb:'#17a05a',ods:'#17a05a',csv:'#17a05a',epub:'#8e5cf0',fb2:'#8e5cf0',txt:'#8e5cf0',md:'#8e5cf0'};
-          function cat(x){return IMG.test(x)||x=='cbz'?'resim':x=='pdf'?'pdf':BK.indexOf(x)>-1?'kitap':'ofis'}
-          function col(x){return COL[x]||(IMG.test(x)?'#14a3b8':'#6b7280')}
-          new MutationObserver(function(){if($('info').textContent){clearTimeout(ti);ti=setTimeout(function(){$('info').textContent=''},2600)}}).observe($('info'),{childList:true});
-
-          function ap(){$('bk').className='t'+S.th;$('bk').style.background=S.bg||'';$('bk').style.color=S.fg||'';var c=$('bkc');c.style.fontSize=S.fs+'px';c.style.fontFamily=S.ff=='serif'?'Georgia,serif':S.ff=='sans'?'sans-serif':S.ff;c.style.lineHeight=S.lh;LS.s=JSON.stringify(S)}
-          function ch(k,v){var f=bn>1?bp/(bn-1):0;if(k=='fs')v=Math.max(12,Math.min(40,v));if(k=='lh')v=Math.max(1.2,Math.min(2.4,v));if(k=='th'){delete S.bg;delete S.fg}S[k]=v;ap();if(mode=='book')bkLay(f)}
-          ap();
-
-          /* Ekranlar */
-          function hideAll(){['doc','pdfv','iv','bk'].forEach(function(i){$(i).style.display='none'});['bb','set','menu','pill','stabs','sb','top'].forEach(function(i){$(i).style.display='none'})}
-          function show(m){var wasHome=!mode;mode=m;if(wasHome)history.pushState(1,'');
-            hideAll();$('home').style.display='none';
-            if(m=='doc'||m=='sheet')$('doc').style.display='block';else if(m=='pdf')$('pdfv').style.display='block';else if(m=='img')$('iv').style.display='flex';else if(m=='book')$('bk').style.display='block';
-            $('pill').style.display=m=='pdf'?'block':'none';$('stabs').style.display=m=='sheet'?'flex':'none';
-            $('ttl').textContent=cur?cur.n:'';ui(m!='book');$('edb').style.display=m=='img'?'none':'inline-block';editMode=0;$('edb').classList.remove('on');window.scrollTo(0,0)}
-          function ui(v){$('top').style.display=v?'block':'none';$('bb').style.display=(mode=='book'&&v)?'flex':'none';if(!v){$('set').style.display='none';$('menu').style.display='none'}}
-          function home(){mode='';pdf=null;hideAll();$('home').style.display='block';document.querySelectorAll('.hl').forEach(function(e){e.remove()});speechSynthesis.cancel();sp=0;rec();scrollTo(0,0)}
-          window.onpopstate=function(){if(mode)home()};
-          function bak(){if(mode)history.back()}
-
-          /* Ana ekran: son açılanlar */
-          function fl(b,c){flt=c;document.querySelectorAll('#fc button').forEach(function(x){x.classList.toggle('on',x==b)});rec()}
-          async function rsave(f,k){if(f.size>6e7)return;var x=f.name.split('.').pop().toLowerCase(),a=JSON.parse(LS.rc||'[]').filter(function(y){return y.k!=k});a.unshift({k:k,n:f.name,x:x,d:Date.now()});
-            while(a.length>20){var o=a.pop();try{dbd(o.k)}catch(e){}}LS.rc=JSON.stringify(a);try{await dbs(k,f)}catch(e){}}
-          function recOld(){var a=JSON.parse(LS.rc||'[]'),q=($('hs').value||'').toLowerCase(),r=$('rc');r.innerHTML='';
-            a=a.filter(function(x){x.x=x.x||x.n.split('.').pop().toLowerCase();return(flt=='all'||cat(x.x)==flt)&&x.n.toLowerCase().indexOf(q)>-1});
-            $('emp').style.display=a.length?'none':'block';
-            a.forEach(function(x){var d=document.createElement('div');d.className='it';
-              d.innerHTML='<div class="bd" style="background:'+col(x.x)+'">'+esc(x.x.toUpperCase().slice(0,4))+'</div><button class="nm"><b>'+esc(x.n)+'</b><span>'+new Date(x.d||Date.now()).toLocaleDateString('tr-TR')+'</span></button><button class="x">✕</button>';
-              d.querySelector('.nm').onclick=async function(){var f=await dbg(x.k);if(f)op(f);else $('info').textContent='Dosya bulunamadı'};
-              d.querySelector('.x').onclick=function(){LS.rc=JSON.stringify(JSON.parse(LS.rc||'[]').filter(function(y){return y.k!=x.k}));try{dbd(x.k)}catch(e){}rec()};
-              r.appendChild(d)})}
-
-          /* Dosya açma */
-          
-          async function op(f,keep){
-            if(!f)return;$('info').textContent='Yükleniyor...';var ok0=key;key=f.name+f.size;pdf=null;if(keep){['q','p','d'].forEach(function(p0){if(LS[p0+ok0]!=null)LS[p0+key]=LS[p0+ok0]})}else{hist=[];rsave(f,key)}
-            var x=f.name.split('.').pop().toLowerCase();cur={n:f.name,x:x};
-            try{var buf=await f.arrayBuffer();curBuf=buf.slice(0);if(f.__ed)curBuf.__ed=f.__ed;
-              if(IMG.test(x)){img(f)}
-              else if(x=='pdf'){pdf=await openPdf(buf);zoom=1;PT=[];show('pdf');await build()}
-              else{var h=await toHtml(x,buf);
-                if(BK.indexOf(x)>-1){$('bkc').innerHTML=h;show('book');bkLay(+LS['p'+key]||0)}
-                else{$('paper').innerHTML=h;$('paper').style.zoom=1;dz=1;
-                  if(SHT.indexOf(x)>-1){show('sheet');tabs()}else{show('doc');var r=+LS['d'+key];if(r)setTimeout(function(){scrollTo(0,r*document.body.scrollHeight)},300)}}}
-              $('info').textContent='';
-            }catch(e){$('info').textContent='Hata: '+e.message}
-          }
-
-          /* Excel sayfaları + sığdır + belge zoom */
-          function tabs(){var sh=document.querySelectorAll('.sh'),b=$('stabs');b.innerHTML='';
-            sh.forEach(function(s){var x=document.createElement('button');x.textContent=s.dataset.n;
-              x.onclick=function(){sh.forEach(function(o){o.classList.remove('on')});s.classList.add('on');[].forEach.call(b.children,function(c){c.classList.remove('on')});x.classList.add('on');fit();scrollTo(0,0)};b.appendChild(x)});
-            if(sh[0])b.children[0].click()}
-          function fit(){var p=$('paper');p.style.zoom=1;dz=1;if(mode=='sheet'){var t=p.querySelector('.sh.on table');if(t){dz=Math.max(.25,Math.min(1,($('doc').clientWidth-48)/t.scrollWidth));p.style.zoom=dz}}}
-          function zdoc(z,cx,cy){z=Math.max(.25,Math.min(4,z));var d=$('doc'),p=$('paper');cx=cx==null?innerWidth/2:cx;cy=cy==null?innerHeight/2:cy;
-            var rx=(d.scrollLeft+cx)/d.scrollWidth,ry=(scrollY+cy)/document.body.scrollHeight;dz=z;p.style.zoom=z;
-            d.scrollLeft=rx*d.scrollWidth-cx;scrollTo(0,ry*document.body.scrollHeight-cy);$('info').textContent=Math.round(z*100)+'%'}
-
-          /* Kitap modu (sayfalı okuma) */
-          function bkLay(f){ap();var c=$('bkc');bn=Math.max(1,Math.round(c.scrollWidth/innerWidth));bp=Math.max(0,Math.min(bn-1,Math.round(f*(bn-1))));bshow()}
-          function bshow(){$('bkc').style.transform='translateX('+(-bp*innerWidth)+'px)';var f=bn>1?bp/(bn-1):0;$('sl').value=f*1000;$('pgl').textContent=(bp+1)+' / '+bn+'  ·  %'+Math.round(f*100);LS['p'+key]=f}
-          function bgo(d){bp=Math.max(0,Math.min(bn-1,bp+d));bshow()}
-          $('sl').oninput=function(){bp=Math.round(this.value/1000*(bn-1));bshow()};
-          addEventListener('resize',function(){if(mode=='book')bkLay(bn>1?bp/(bn-1):0)});
-          async function flow(){var c=$('bkc');c.innerHTML='';var any=0;show('book');
-            for(var i=1;i<=pdf.numPages;i++){
-              $('info').textContent='Metin hazırlanıyor '+i+'/'+pdf.numPages;
-              var t=await (await pdf.getPage(i)).getTextContent();t={items:applyEdits(t.items,i,curBuf&&curBuf.__ed)};var s='';
-              var px=null,py=0,pw2=0;t.items.forEach(function(x){var tx=x.transform[4],ty=x.transform[5];
-                if(px!==null){if(Math.abs(ty-py)<2){if(tx-(px+pw2)>x.height*.15&&!/\s$/.test(s)&&!/^\s/.test(x.str))s+=' '}else if(!/\n$/.test(s))s+='\n'}
-                s+=fx(x.str);if(x.hasEOL)s+='\n';px=tx;py=ty;pw2=x.width});
-              var para='';
-              s.split('\n').forEach(function(l){l=l.trim();if(!l)return;any=1;
-                para=para.slice(-1)=='-'?para.slice(0,-1)+l:(para?para+' '+l:l);
-                if(/[.!?…:”"]$/.test(l)){var p=document.createElement('p');p.textContent=para;c.appendChild(p);para=''}});
-              if(para){var q=document.createElement('p');q.textContent=para;c.appendChild(q)}
-            }
-            bkLay(+LS['p'+key]||0);$('info').textContent=any?'':'Bu PDF\'te metin yok (taranmış)';
-          }
-
-          /* Menü */
-          function tts(){var ss=speechSynthesis;if(sp){ss.cancel();sp=0;return}
-            var q=mode=='book'?'#bkc p,#bkc h1,#bkc h2,#bkc h3,#bkc li':'#paper p,#paper h1,#paper h2,#paper h3,#paper li,#paper td';
-            var ps=[].filter.call(document.querySelectorAll(q),function(e){var r=e.getBoundingClientRect();return e.textContent.trim()&&(mode=='book'?r.left>=-5:r.bottom>70)}).slice(0,300);
-            if(!ps.length){$('info').textContent='Okunacak metin yok';return}
-            ps.forEach(function(e,i){var u=new SpeechSynthesisUtterance(e.textContent);u.lang='tr-TR';
-              u.onstart=function(){if(mode=='book'){var l=e.getBoundingClientRect().left-$('bkc').getBoundingClientRect().left,pg=Math.floor((l+5)/innerWidth);if(pg!=bp&&pg>=0&&pg<bn){bp=pg;bshow()}}};
-              if(i==ps.length-1)u.onend=function(){sp=0};ss.speak(u)});
-            sp=1;$('info').textContent='🔊 Okunuyor'}
-
-          /* Resim + dokunmatik hareketler */
-          var T={x:0,y:0,s:1},g={};
-          function ap2(){$('im').style.transform='translate('+T.x+'px,'+T.y+'px) scale('+T.s+')'}
-          function img(f){var im=$('im');im.onload=function(){T={x:0,y:0,s:1};ap2()};im.src=URL.createObjectURL(f);show('img')}
-          function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
-          function mid(t){return[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2]}
-          function tgt(e){return e.target.closest&&e.target.closest('#top,#menu,#bb,#set,#stabs,#pill,#sb,.dlg,.ov')}
-          document.addEventListener('touchstart',function(e){if(!mode||tgt(e))return;var t=e.touches;
-            if(t.length==2){g.d=dist(t);g.m=mid(t);g.s=1;g.p=1;g.T=Object.assign({},T);g.mv=9}
-            else{g.x=t[0].clientX;g.y=t[0].clientY;g.t=Date.now();g.mv=0;g.dead=0;g.o=Object.assign({},T)}},{passive:true});
-          document.addEventListener('touchmove',function(e){if(!mode||mode=='book'||tgt(e))return;var t=e.touches;
-            if(t.length==2&&g.p){e.preventDefault();var s=dist(t)/g.d,m=mid(t);
-              if(mode=='img'){var ns=Math.max(.5,Math.min(10,g.T.s*s)),k=ns/g.T.s,r2=$('iv').getBoundingClientRect(),cx=g.m[0]-(r2.left+r2.width/2),cy=g.m[1]-(r2.top+r2.height/2);
-                T.s=ns;T.x=cx-(cx-g.T.x)*k+(m[0]-g.m[0]);T.y=cy-(cy-g.T.y)*k+(m[1]-g.m[1]);ap2()}
-              else{var pdfm=mode=='pdf',z0=pdfm?zoom:dz,w=$(pdfm?'pw':'paper'),r=w.getBoundingClientRect();
-                s=Math.max((pdfm?1:.25)/z0,Math.min((pdfm?6:4)/z0,s));g.s=s;g.m=m;
-                w.style.transformOrigin=(m[0]-r.left)+'px '+(m[1]-r.top)+'px';w.style.transform='scale('+s+')'}
-            }else if(t.length==1){var dx=t[0].clientX-g.x,dy=t[0].clientY-g.y;if(Math.abs(dx)+Math.abs(dy)>10)g.mv=1;
-              if(mode=='img'&&T.s>1&&!g.p&&!g.dead){e.preventDefault();T.x=g.o.x+dx;T.y=g.o.y+dy;ap2()}}
-          },{passive:false});
-          document.addEventListener('touchend',function(e){if(!mode||tgt(e))return;
-            if(g.p&&e.touches.length<2){g.p=0;g.mv=9;g.dead=1;
-              if(mode=='pdf'){$('pw').style.transform='';setZ(zoom*g.s,g.m[0],g.m[1])}
-              else if(mode=='img'){if(T.s<1){T={x:0,y:0,s:1};ap2()}}
+          cat >> payload.b64 << 'EOF'
+          6URzdmQop9NErzn4Zn7Swi4KUtMV9+u7iILounT6hMdIrKHPQVF1nOW4f7+hOwp7PmIJFyl0DQBl
+          9Fc7adPhdmWdWbVVfPV36dhQgWpwRvLajkXQNaZGUjSREFUF/qh1R+d4sbL9fmwSltpjZiXEf9vx
+          o2vrBwR1oxEkTHMmWyIv6zbx0TiGHH7LmzUfRL59uKI4oD+osoMsy9I5JYe0iHMAL7ACGzNTX64R
+          suXx7JlaUlvG+PAAocTeYAOUHnLaK8FjIJB97va7FI8DipTqa47u06hecRBLcPVPkGsx3UFXbub5
+          W8+nitPnfd1vrW01xohr2Qxtnadz3Uzg5b928E0Rwtcaet3Wt3f6ngXC/g1QdGOdxHaU+a/QkvbI
+          ncd71YQ3ALovHd04v1ThL2DxYkB6IFZoS7Yc7DxT3fzz25fhE/8PLydfOKcVgadAfmmeb210BriH
+          rP8tGphWfdblbQYfX+J8afDYYtmWqDBqI65htAwpny5x7oUM4gCSqtBK1iP7QITGdpEeMFnwSj4E
+          8r2O2wnaas9zrAbxf4sdorddENKmA+7W9hg2Erlu468a8Q7BnYgDcPtXGZCXwvXJS6RY35vwifQf
+          KAai90zDsEQoHG1eRNCHlwTttJRK437Z/8CDeG7An9K0wH1OdGbvAtSPijUli5yvv3ZZPdp/TzxH
+          0E2r9f9glbQOxhSP6FnEC98wOQnLsn5eHtu8B7/K4t9Ero5G4gs2C1FucPUssPG6GkaUPBSuQIBr
+          GuXOprI+85wEdytV8uoJv0atlds32ag4blH/3XAN9GnNu5KmIIePKXnj5qfMXN1yHzSIGxcp3i5v
+          VQeIt7vK4rr3mfObVIZIkm/71E56JKt99H1xnSjguCZD4IgBjHbz2o91R6JnVlzze28mFZJwhJIP
+          23P4fqsrMnTsUbHwfsamxANkPuNcxtQEPyD2hpol1ONbh+4bzNouKLkLUWW6a+ijCzBMxgOnIvDB
+          4ywjOilCidLNIm3AyYcAP3YdExtSRat92vwpTIO7uHVI0RJYL6TqbCaz/r21OUkGLEZ3IqL6QAm0
+          GOMVb0GI2sxzrsEzbC8PRTh7oON5063eFd+cloWOG/tKUBCt9GrxO2IigincjF93jhV/Bj6VwmkB
+          aLlNHKLWQMNY+TuVe/0vYmeZxEf1qJDBVsVFLWBXIBdH/Bt9x91/I9z3fUC2YjWhbi+wE1fRZZm/
+          k1cXPXqukY7XFm8VhK6GY0iMCEsruE5X/jXKZfr9pN7fnIxIkv6UDwd5iCgRRj4n56xuH51VPKlA
+          VetpClPrhRFEtDILEyZoYb3AMdKc/5lBVukkO9e/TBgvsokcKGJPme4VPl3ifeBrpZQSHQe0yhul
+          8diW/3kjBM61XvMR8czA9KfsSnPNijSEZ/l/YWst1QHOq3xtaETKhgyJEruW+h3NlRuX38ees+7S
+          Yc59z9x+GOyOTv8NixqWyfPSFVoclxztxMCFi0W0T0CaJnDS3fUp2BK6TQmqWvNZFtmy+WN/Q/Gx
+          G1BK3VQ+G8Go/GqfatrVcED9MgUK4arPh4z6941TvD00uShO+dn5fvg5GLiaAR97FmG9kQfeI674
+          ilmc7rA9kIsjDAryngj20CiE3zGXqXwjh1JGgBCafwXOlERjGp9Yv7Mz/yUImGXxeXbMKNKlMNne
+          kM9KyYZrS6/FxeQKMeCUwFmCzaOwfkuSdc0L+EOf1Xh6kFvguWbEVQWUQupBRqTWK0+mjKwmJ/yh
+          c6iVg59z2SBmrnz/SkcFZ3OYdHKtFFt/iVt44arASQrMHDvoKnBHRuP/STfQDZhAsXuD2dWx0WkW
+          ULAP+Kquoyf1BbBpcgDh7ehVdnaYeyE9WZDb49UBrQ/b358xDY1NXMUTuH76dhw7MV+L0IMGHDBy
+          e1U4z/vh5tRHbxNLXcvSsnuCM/bkCb/zzddlszfxE/hfQ2xovQqqKB0DAll9BmE7m9sX24ZapNRN
+          Legr+MRJ6fOXyAIORoedR18iaejfXAbdor9Ry3xkv8ZhImKq3AL+4P7A+Ez4rraK88wLaIem3mOg
+          Hiazs2uEPWf63UZ0a9WyEeQ/wgflyBF/PDbXKILp/bBBsLvEZGYs76lerpV24uiVRMIhiOVYAlN5
+          9c2zekeC0k4b1YfaPeTSbCIf94pX90GdxV8K41cOdcfWhFLWTrK6PiNh6m4sI6FqBfUs7AcOnCYa
+          tPfhGjfeAs2NunFmDeWCsyS/ZMfI70PDozAeuDAJpLannymPb1oJej6C/rWl10MFQcsq1PdkLwoi
+          tsDksQX2ZyZlED71Xl7Wl6Eh2hL/tIM180Wgj9BqoOcqTamcAbtUz+Ai9zsCF9TnITbPF5k8QZ4V
+          C+UrJlwIEETpRcWw0kMTa1OcxS1rkLJcnFvRA9UetRdW160X5YywhNHw5JSOgwT7NAutp7ksTlmV
+          dVkIsH+Z1z2VmbulYK68qXCrGNrdiCI1eWZJSvYzl8Rx0Bu3DdTgYtp7HxjmPuLuXBWcFXWC/m7j
+          H5nq+2HBuKqeeL8kyTBzg9gls8sdWrGeDC9QYZRQgqO8myHIV0TKZeHlM0k8ZjsfItflfbeKFcCB
+          AVjuyupgu1noLexuVrGqllLaJsS2yfyZgbK/HRf72ZAhHgSvYDO/Z5Okrs9vn+ppuK/Mw/tKCb5V
+          bAXePpR+7YCVqVn256pW1yWAWt0+McGShDa7xI9LkTY9XnzilRxw/XoHGS0NtWBpoQydatb8t5bN
+          oIY10cPKx6WW02KeIr0ISxKPnXDKikjJq5nq4yRSUtzfm9VgD+ge1i7oLAP/SWHTalTPjB3BKiHo
+          qai8u/VgwTIRdMCtsSyRH8tFd89+nu/k70nWUpVHyvY2ANiqWc3TCjOG7158VVMMj7HYdh2XHi1k
+          QzjvAw1//JIJz3Mu7884gCodJC5e6P7XzOIJP575XZ3uXovnKTaoiLrnXzBSh7Aj7sa4N9aayz3f
+          Olbqhep3naDlfO68VMSntMAqWP2OYWraciv2ihMWtHzXWncbWLTfaneEmxf/RrQwvVF+UbOG4ZnQ
+          weROpFvJOUDDTChEren8RsekCSrHZY3oLOeMO1psxrn9CSH1P7mkddVBlGcLdLh7K3E93JEZjwo1
+          C01Wzm6aT6Oa0Vvdzlt+dfgf3hDF1TJ7b6FiG9XIVgDinUzinugJoCM4Lkf1j26uDPQjhTjrfbJS
+          z5u3fgL4IvMMkGLPsaxQD7gSm8hJti+58+6rJHxoSWBJnA1qhlZfs8thQn2dfM+0YiFv5ZLrdKSx
+          hBEAVM2UjAC04lCKPjUVKQ4uc1Xkmh/2J2ffwBJE4TnJi9GqYM+aEJ9vf4H3i6UtUAj7ynmcF8CZ
+          UXn765Lm2J2eCAtjodg17WmMn7ZZW5YgTif0mXz35uoAIlLTzhqNnhFEevqvU33Ts7PDejkluimj
+          rlyjDVbYNpsW4nrWfszzgayx2LbrRWXUgaTT9x/M3WMH4TMGhm55S46BRJh618DcbLej9fZlsICL
+          pf2YvVbeQdpK1aM83k5muPizKQ5OJzAY0SNUxakeciY5IY8jbasRHxEiKp10Zw4nJP43EN0tKs2M
+          5x9cQLsqosUQZrKkR37EPAI+QIk8gIHL+J5WPNilN4/+1QXuQGiQ+pbFEdqcoY/tSRbP4tLVvS2B
+          Lcuf/sk8Ak8to0D19GFQyz8CJyzut+BWSHIQYj6wIIuHIk2kU6mMjY0215fqocY0/+6b96xZwhlt
+          Reo39qdJTmf0vNELeOlsc+gbyIKetauIAjgYsSJbG34CNvN3/ARUu86yEr8z/TjAJJdruOnTE5Lp
+          dBzhXF4ng7gaiddP7rDu9aUDk6Azs7KESQWsedW2SaYPUHk6X7kdoQSFKxsDhI+LyAoQbllLs72y
+          +yXdGWc+45NahnTBFf4GJ3ZfyNQ4MpLmd2RTQs9MqAS6xV9sRZqIGjxLnPOO8CrB8ZxxjOPg0sDx
+          MLNBoBiZCDGOdUke072UJiuAUNAlvjqajXjgdaCAau8P1HNdvcwq0Brhr73+TD4uVKTkUf01FkSI
+          BuMe/j3nHem+DCcb9gYKDcDB8i34xETJYAsdo9E3sswinUvff7QaYFnI2HyyOQ2zpfDv1XfhzilZ
+          1N2+AWWlXVuuPVHvSL8/04yCCf0NnH6ajNyWoQdN2Nae+43g/G3wy/CsYHH3mMQPd+0Q1WwNdS4e
+          Ul3W4lh5cEV8KTxPCiPbbOt7Faw/umhrKtGWjL2OLqf5V/Ub7WhEg8Fb5qfr3M4EzcDUuEj5Koyx
+          xX+9tfzsqra/FMPs55hZ7yn7DonVtv0oyBH9bTVPHIL2y5l3GQ67HNeo8oTxBGgP0n6HM5KPfe9C
+          SvMfJ9q1Dig3dthR93M+Hw8dkDt4fIN+KbNiwl4pLvwovnF3wd6tQlptmliSecfe+mm48Od6bUdk
+          Z646fVqBOGgrGoJ+to+POTFLuCZzeAXBTjlkn+vKIj8zAvLJuIk89Bt5GJb10KtikNXMRFHLx/IS
+          5LfSnwXpvworR7w2KWOHfe9rT1v60CrRXC781IhLLqYteGQwrancEw6rvOYmxrA7/f3K4TbxGiSl
+          xGLvnZ3CtSLKa1s8f3O5RF4Lh5UJcnw4MHUKIXPupKQbVJqpzJT6t7uKTsR36Q1oCZoE17iqlN5z
+          MvyBEyXQVC0JX7jCuaWvzDK/uSlO9a3MkfQkG6xEqzpSTLeBEDp73zKUH1lrslZzj98iLk8DVHdV
+          NQ42jZBreK+7gUmPv8xxJCehg0BbL2uJKcgphuXkInFAijgRr3Gnm1e0Sxuf6XHRi37mYz33EeHJ
+          5JDUjEImFflj+T2cgZLlZJtlMego/hG8ixfefWIiFWnFJInx41RJZc0G6IzlN9w4boiZ4fSls//A
+          Surwd827YMr4ilA5yKqSuVeU+14KdDyuYcAYOWAfWOIznRMbrIX/01VCFUpzZWA7BNXKr4Mxlgt3
+          6rO1t8SE+m4Nc1kapOnZGyBYinjNsvsVKvqCultVMPLN5oHhi+GxdZQg0aZkfws0Prj+tcVmwv3j
+          W90pLLNqIl0hARRrPrfNWv2PYHddrst+N/NVvG6FEe+BeWnMOKMG6Bfj/batRJQYMcc/BJ14yZah
+          /ft7/QvrhyTCArAEXkjhuDCYBEvTqY9Pe/Cyc7byC7lxMLxfKk3QL+QN8ScPkjqIO7BJB6JSlkDJ
+          WsOajvBwBJQiLqdnaG1QAJ+cHDgg9Pax9wHgx7bCbReiVNTvhpasDdaUy87i+qeWfMAw7wiGpReg
+          2EblSzgLZgejsvaVha+kyB3hJyxXKnQpHhtvLlTujDw9e2DW4ZIp6Dct2U38Wqks7mNUPCLbbR7m
+          4doGTojWj73sWAwP62/v23M70tDG9inqFHo8050GMRMBAn/IRlOwGH5olL5WMX5SUpWEqUtqwdlV
+          Bo8AAnNyAjfy946B+dnDqC3QZLdlYaWkwnaVO+losg9FRwVC8fpb5g1XbVebrNLkfHsW5bY4i9Bw
+          lrQ3VE7vOshD+ly+ZAOg6C2aD/lX2q9wBOtnNZPgoJuCGhR5dm9tZsvxCWieXf5qePkm5RIO7wkZ
+          NZrCwDbzkXR6Sh3RJmzETfyoDUCI988rv2SKz2XxNOP9DwXaEBJiSAUb70y8TDPwr/wuM+0vW++3
+          idAiAGpACLn6haZnYg4lQdNjrX8N7UYDWV4HnmgUiQWKTMcqFkLvrBTUqTtFlAjVMQOlVke+Z+tP
+          Wy8iIlkccmPSu/JHQ7ufYH3f8PnGDsMz7kUq7GTOvXPV8LxKzpC4K46nVHOYvwltCdaZwr3Yi0of
+          3r+Rs1IOobHXwzQwDJnum6rh1IUu6PfJScYQKMjl97vGNQAT/12u9jj7u7sjID7NziR3DS2sNPUw
+          QUXh0WnhYWshgQFVq7AJZs4TpZIH3xrX7uT+e2BmTWPJpLGdTmZhwpbSoG7/5JLUBegJfAY0seFy
+          ETzJKvlZzfpkdPCiQuWE7qSMGmce9D5Lrxq+EKvgVgP/YpXitgsyAnUyPfeEb8X9KAE8SgicnYco
+          ktktLrvwOwa3qWm8FLE/tP6wBT9BUPUfqjdvGNnvVpf9qQVd403stGQ43LqFo8KkfhoGcKfLwDA2
+          FmlW1Y3FUY76sEvO/q3xv9NCmKXbuzhnIhUUjnwhZbz8rHmCy7VLPAfvlTl6rGS/L/X/mqld2pxw
+          /rvsQ2uTkc3o3J6HY2YwcxBe/u241458mQ8nnXoil25TtZexUBRE9vcQiKwA6jtW8bxYI+yVWnbr
+          QntX4wFGNX/FUNquWwnBH+CA6RG+GQcXBKAs1u2FiSel/tNfBSdxX9VED410ysIdAMpx2heKRKmc
+          rwiC5DS73rP1aeH9/gjg4EzCUcUkpDbDbiHYHnpLfA4AX6OCn6zvwQrhk/Kc/HxaPmNPNclWkBBl
+          luvVulNCXsUyWOjsfH6sJRWWbJfGQG+e7zj1Pk3/HCaL7zL1C1jCqtPSTV17jgDZ0m/UvhUeKvdJ
+          68a5z0F/CIWxjrgXVS53VAjCa+vyVnRvPI0qnM0+Nc0prcYz5DIHabwLozMHFViPXztrZvqYu0EZ
+          tvx6LQdgRUi3wt+k7vyw7rQC+QOjbqULGu2USgdZZ6iBU985YthQ/6E9EfGEynarYrSDym8QVy9E
+          Kk5PgNHoE3L9jnSwn3j8opoZ4n7XzEBpfh0nCXsGP29OaYn6yNwGXoSjJlh2QayPyCfZDXgEzma1
+          KD7xZIDh5GgjuyFy/RKXPkbFi51Ui7/HgFFq9kCxS+tKTh/wr1fHnEIUYsQGS63AwWtpz1+SLhqn
+          2Hv+fSOY5qL3diorWYBI67dz3QcxZFwvGJQsq+9Z9KK2gf+s6VFigIPF8xdEyiuj8vSekwEQrEmK
+          fIuuNVKi0DSvITjGRoHBU/8Ho+qnUW/ljpbbJLN158UZOOd/4daJxnJxrZjOsU6q5SDUqQ8/61az
+          XpSC8bnr5SHNplSO8psB1SshY11AuVbcuWkEWOFrM6OQwxZV5i1HQ/sOnucLEi1zwhr2511ALH0q
+          VcLhLm9LZIldy3XmbRUTenRftxTpcoygNlERXMma8kzpcx3gjMPZJ0XeP2hR9baOy6hnSYlwDoDG
+          kEkltINnwC4IB2hIGtTVMGj6JN41B0Xwn5LLwmjNaF5FXtzqnoqoR3VTijhdhUQAvrTNPetcKRhV
+          OFWFtsV6ogQApzI2JlpWROL9r+oI/6Bz5uVmKc9AU6qboehiQHV14eARZGgVaCe3Oq2+ryTnbOZ6
+          mZX1y7dOqT5uY6+zM9KhTIBEx9TdSkHUzJgNdxo3KQhTx/tl8B6S4KdtmzzxTDXjuxp2WA4TkIBv
+          4IeLhsN+nNgIFTBVc40rTWz7qKyHGYhtE8PJbULq85fva5kkP0QkRI2fMHLN2Tr5KoTsFvfE6y5q
+          MMu0aaN4q7tTGn/Vs+f56mhFPWFbyRv/reowBl1XYtmlSiIg18BEx42CZe9xNLRhOKBL79pbywXw
+          Wlur96jbgJil7Ee6oGExX14DLQXlRct0RRebv0AJN4Xpqf0fdBsv1cnBp0JZP46pDElupvlpQ6b2
+          QMO1vfpyT1qxB0pYAqoX8ZfcGWnG0hNi0xVliArRe7KixFYXqKnq2USm1lufXAqHebN2L3XLosW8
+          hoCXBCV4H/zw+dEXiiBZEqejtphbDW0Xj8w5w705owi3a9X4xDRUhznOr41EtF2yH8SYgEhL94jF
+          YU9t8xJ4Vwqr0nme+oa9JGaU8m0FOojbgxijwgZ4NrWJ6Sh1BT5T7ANrfco94hyT0bhi6W9sdlLD
+          0yNVquDrLhJrWrXWuWKoqPCP/4lcq2vLYXTl0rVP3DO6pv5WGvlJSonNzsfFM7NKzHvqpqhW6y2O
+          7tfjsHloUdZZM2XmicycMhyIXDKV7Pg6JoFWw0030N9cedKoWeKxOuY4+XHlHnAa4H3g/CmnGs/c
+          2gLLCgXbnRj8mBJh9iOwYxkwxySmMQ9eotmeLkq7kEj+zkhDR7zNWqBhiCiUfgaUvKSHHJODPo8q
+          X68xKeoqMgWHtxrBWgmeZGWFHZXM3jCy76fRjHfb7bj8dZesn9xAqGWmNx6/ckcE3eKaL6qYqw3M
+          AgqQHhbzVMyRZA6salv2LV1351s81pugYVrztdDitXwGtbZgdru3fXtBu+tnJcOjTghOpO6r8ZDs
+          wNwuDxwjx+At3uU/yJBWMBbagNjU5BnvF/+ic1X5RK2bKo+5hwNM4e4ArpWD2+/p9/oEMOdUfJ1u
+          ezKXsNy+jCmTU9skzn4q7sgDKyqd9R1uMQ9EU1fHgmJ5v22c7OjTKIMMQ4iomlGDpEfFvULfsmXi
+          M1b26sjPPOthohgX3WUrav62yGhBw3xx93lF757MONCAnbdQbPnHYPefIexbi5gNiy2HK1tJUW0Q
+          JI+1Gg2gAj/iTm//sUlt5cIVYFJz1TfYotMvHnwwHY+dluiPx4lqX5qVD/UCMU4rQJZkcZ5T0QNN
+          pt507frgWxjspFhfWq/1DjzX/0NcO+dwT95WzAFmL12kCs8AmxBjHj4dwHC6kEMfmKqwdjQlWE3X
+          fwW01xsggQDJ2n/nIf1wGQJDJUO2j8Rf9K+n+efhMhrvASLVK7k3YkPPxOf2EL76iIRK9sIo3FiN
+          Yd+7etzGdJz4TNxHXi8DkNf2vkve0HhPoyX6a6dQ4KatzrEa5G55zNLn1SQ2z1h3yRUaEfYLOKLR
+          R7BfOg7ljqUHM/bIq+LOS0pQXnoHcm4+57dZ9RYFAI6wxqwGZsH7nW88QdGC0ROWOexc06Fd2aLY
+          dqHFB+8hiWt/ScdZMiGTBxolvgLWsdj+/VyAGDSTpIX6NZjQ7TfHt8tFGOue3ZH7vk9gHpdVHfjh
+          ZN5HaisNd4rhMYNnD/HLBuNiNXiahqi5CGcH1l04BD5ul/LZXyhZnVHWIPo3+65JsyrToUkzO2q4
+          rdH2sWZFVSnHjwmmlBIU+uzqWcbUkCIR6umgNfizzh8lM6ESDddcJp3n7QjNpnsfYtYYT/WtbXVK
+          gZnC1HZ29LbHFNYjJEtYwkPIm+SK+d/hAY8/OMotLLkEnJp3hQuCEgGZctdWeRjbD4WZX8e+CUD2
+          0I5v76wjsYpBSXQlHgA1cHz9J+cVnUTj1T5ZGAvlmgPYnkcNEQ74cKRGU38pk0UZEVjpW6UTg7J0
+          9WCImIN4SurwApkO1fhzkAVLxCQmFnx9CsnSg2XI9OJfc2prryyN8AuNt6zFH5VirSC+tvVC9++b
+          OEz6SxyePNdOqE6dKqAg5s5z31g9B4uEtEjn2JkIiTENXrsRJIFmC+poa+EmwjJZ3UC98uV6ekhF
+          XqtOR9of29ZYGbnfXzWrOuy4b+4/xghbJecCpXMsFVGMy4NpX5AYXZ0kRDc8O8+nNqK2GGvmfkDe
+          mgecbadUj7Yu4Rx3UQLoewbCnEJP6gpAGqgxdGo70KTnbSWD38ppxMPSXisRJM/A+llLbaZTO6Bn
+          eekoCYlsUwrfHcHh/xOaYQ8benFrWp2UJHtOZ45TzygUNhjmPEhBpfqMBVbrJwZaagdVLGiKpXRT
+          lYRY2iIe23uH67QuC5LaNjERTAWEJ55P0glVShiZ0QvrmcKiwgQQa4/Qx7/rpIU9lHn+1lF1+9NP
+          h2bjQQUu/1nW7TwD50UStJia79PyojBOUIQBQG5anEnucslpThv4LUpvHMLNA4OJNtUjoAtkbCbO
+          673tB1pqPDhvy5ijj5e2wzRBvr1kkBEcE2bVQ2dA93T0pDRvypdIRMKdua2O0xgj/tbcqzgzSeVY
+          b7iVTKhLHhAgNi0xbKCXlSQM0DDwdz9V5kgA0cPbleySDCAwasryGPgl28AIrsulogizJ/+HdCW+
+          eEHUGLikjkqMP+F6cxHiAzXyZeBNxybR8o4gAD6xFKPixwbwMjc7RMcC3rVBA1RuxlmSbNF1ZnXL
+          Bw+l1iAfBiE8V6UgSJmUjEsf1XHEfDgqpiAb6/nVOPo0olvgw3JJC9hfpCKu4o5UCgHTqGlAHJhe
+          onopOK+bguN03YMf3WDb8FJVd+0/Z1rfngZAtDzuOsRrHzo/Eql3zXup4zka5vbMoC97mbk6g2+R
+          6EiA7oUa9gKvK130SYHT6rdKrKCPA2wRw5NRJOIi9AukcPf/kTvjGjF6v8H7htinVjvYVodz5jJx
+          h1pHPbDol9ZZDU+GAD7e5jXsU4qYV4t5P7HMcYLCOCJBW3eojcD3PAaxuwAYEDgUzaywtgqtJsCa
+          Kdo9kfSEUOj5VXQJFEar5sRLeSihcT0XXw9+q7u7eXBWC4N3jndePRYYxBY29JoQc3oYUqtV26qJ
+          g9yYEET5gh2+oW+UxV4e9iiIwfUffjYyge7ZJ9ZuUrtRsq+xLBxGsIjj1lfXGVE52Xl1XUFa32ys
+          V8mcDDvLnrK8Aq/K4a1udM9umZ5XCkz1dt1ZFVXO2Au6cZDmedKc7QgFmRc4jobikBg+aeXRimv7
+          nyZHBAcFlGfClU8R/8YgleBrSzvkQi/DOQVImn7rc5KuMY4cSNi8szGWCNGQcJEIi88lHt2z4k09
+          J/yqzpKypPPHCoieKvMPiJKWT1+iJRzkuzGTBzHzVD6qd1HX78bJ8H0XaayC+UM1ucJUVVhsrIHw
+          kcs17UItu4jCzS8fviPfww+JBLcAOHCmEUXbEGKgEBslvzS5m7PWWRCiRcf1hLEdQzpoGxyBJZCS
+          HOIeiro7eQJwt05Jsqnazxuth6uWAV9W9Ya+rHcxjbwjO4iF074OO7ZgalN1OoOGc9FmiwHWd9mR
+          Rk3BZR+bUKn0kv36sWWc83xPBkWPtp18bFQvrnq4UPhG8Dg4gG5w3eG4Rme5ohSxnXbj0x5MDHAZ
+          Ju3Xj/o2/YuUGFYt16raC/DrDIbg4L09eSSmqVC/RWGEvFFNuiP7GqlfRaYZ7zPNMGEJleoriIjc
+          RJ5lt6EqIqQ09rw2ESKCyJYQU/qOoXdoDAXXTda9FZ/+9lxFzOfO9lm25nYJfVaUt3zNbwt+OBxb
+          9qKmh4fBOH3Ui8giNzr3mnN2+MXgC5Eaq+NYLfJd58IKJgZqsZr4HP99dXdfs0THeyp7RHUBEmHI
+          AWDdajBVduwAt+7v3gqDbCGFp2iOSrX1SfCG1FKqSSzxNyQyHm3kqn6Qg8e2vLL6TmcV23daXsgM
+          yVis86wOqO4ycS/2y2N8paxbCFd+j2GSOMbRPkZrGUGI1VPC1crUHmo+2pwCu9N1qDZ7oVJKUDsr
+          JuuhhZNFPUL5NO5+GDpsSIs/L229u3ps+vLzgDhsbkGvlcsnph1StoK/CHA/4jlR/s+tPO5aJ/yt
+          miYYopYvHpjbR7bld8Ud9ASENetDwl7oRF7XQ825KfGBf3FVftJPRaq/2yfTtfiF0aOD8W7TV+IN
+          iGK5dVw68dScXSSFcqUye0XPFV8EK4xAXcwWsLakdN4F9kwK5ODjajSN2RyTyfiZjoDqAIN72Z8S
+          GsRwUmbRC4/NX3bJmnXR5l5O+UVpNr3z6tK0+wt5L8vf+NBs+cu0DNJGoiKM/6hRvXJPjEyh3jd3
+          26KCYR6MDC9IZpK5XXKtRXNJRD4t4kP7O2NWoaTb9mKIbH0nU4AXMIvQCIpnd9yQfMq1SIQ3rzWz
+          hK+qU0+d+P4fkdO5Zia/1gGWXoZyqt4gxt2rNznp3IU9mEjXF/iq5xtDjJsjPjC+J2xyBcr3ZFir
+          HQNPcKs1FaEv29nzjGw0me0NN3NN7Gq2FEWiCh8g/mAPAoXSDdN0YSLRPlW7ImMKQXcscrkMR0rD
+          c0WcFvs49/ljhO+486Nqm2DWVu3X3AmwpfTF9dOvzixOKAlbSnH1rw4jY45MiF8LQMCsNi/Njxh6
+          aBvxetGHWOT0/v04547yzdq/4LxNvs33PAXkGbK03BrtVt7PBTbBdrRSX483NBcd9f4IcGazEw/3
+          8eehI3OPvgeTcODcPVHBpg5ZHP9pMy/T7R2pwHb58a7K4XSY5Uqkudbv4fj5MgoSrOEguWnXVBmJ
+          QeoKlJTnIzlNjfgWVUR+ucYrOEx/cUWO4D4OiEVqmOYNdlBEXKcWpLu4eYPP+lnNu4vv0KaCkv2t
+          35xv9wlHddUCbXK+m3yEu5088+3oVXBKjNW7MkAhmdJ74lO9KMrEyVfFxfb4PGWPNG8rcCsfLuVX
+          PqgiLcL2okFcHby2+smEzQwmm7vZ6tevz9VcL602Bv8oBz9kccIPZKS85mbTIlPrlPgc5Zu1LO8r
+          UhHxU2N1hEv08IpamYP/0tVFMWuwYd4kAt1Yome5u4j2IZFU3mlzbOtt5UAQYESpw9Ml9fYsqq5n
+          OujEW/gYUNnF0MGLclaQqcpdB4joSNVnXH1lwLbn1DZft8F2EmZCgw4jB7XNs10eFDTbeJP6rAne
+          KNgS+k0B4mCK0cAMJc2epcH6V2Ho7XpqL3OTJWd7s6BrxAVJDRO7ExrSrVf4uk2+DOxc05/ZnHQG
+          WMBMLvBvC4SjHkrHb+daAfU/1Ylio+FRVC67n2x+FTbSSM1+bHHt4CX6aDNbMqdDv4WKKpkFXDVW
+          hrylre/+B09GA8txAgEArMomNqw5GQV46lSUGBk7SslYXUCahdrYbd8jFrGU2Aq0X+7v1B/8SlNU
+          1NTnEeXP3aJGwSwgOJWxPHE8ox0iTaI7xWRM8RgIq+mP1T4AMELtxENtIbJizSJGIIIQFqLhJSXQ
+          wmTQzfugYS+xwy6pzSEQHc4V5xc0vO48xpxsAhSFzxkY8020SEPMxrWgf9MfyDhKmrqyKUl+4QoD
+          0820zCHO5trOpdj29Oeo2X3oDeelOz8lrcDAI7YVTxnvvlOEOUd6htIIOBas8Xl4ksdMWE7YQWzy
+          D0XEmYOmKSh/5EEFimnFOdI3j1MOBu5Zoo9BIUka48ZUxtmF8y/FYuPHQXKlT4ScUno2IRFPvW22
+          E8FZYade/1FwxKwOEHdp5iQ1MUfU6RGaN0FFa/mfn+v3O6g/AcXtMxRtkAgURCTa0RP2rX/4JHwz
+          tXKk3xkoYhdEtX1VZivBAsXR9xRjS4waNCHF3SdbL1nhNMLmJCgPnKq+vS35JYdvKOia3oKnycDn
+          Mf+UYRgpXmDm0MpTQmSyi/2RUxe585bCGQ8Xig4xiLnYVpw+lEVWi8dExIC20xREu1aFeqURN0s+
+          Tn2sErEOFfg+sFcdy+TrNnWPpLOy0Mkzp5+gHi3HCqJ+65LphEOifEPOcoUUzedMbCoK5/mW4vNu
+          YMoIQELTgxMKCLh+g1pf/+4+sfU25dmzFGN7gq9Gmj1clwsmRQoWdav07P1kan22BDrUwANhfpj1
+          d8RZE0ciy+B8A++7zuWd+rsRGoRwIEKxgmooZnk2j0/sLK707ZAqU+/Y53pd//S1lGw2wGtf5ypg
+          26Om2MQh7+20Yjj071hPe7tDLoTZgLVF/sYrOpQU4PDuXK6US11TP7gkLLWnc8S0eMItYm8+VK4t
+          6Cb6H5breypI7fYe44XurB44g9HjRhuYsAlUFUq9QOw3EQSLXafdkUgIQkC0Dds1Kd64vtYvtwCM
+          LmL2ezMHh4wXucJZDVwxJHke4iBoLGWFNpMmY666Uw6ZJV9NLySYvwC4i0Zq9cyu/a6b1pjDCmvH
+          W1CoMK0AO56XFQ+jLdiFglqvmW6LPJ0MEB6jHE/Ze6wWco5d6sUa3b7DTKfJRwp8xGLlflAKeCrV
+          1bslb5nTvWDjmIXKSIByGufT41Sn5tgBdLZAvm0eqEp0M13jSkA80lnwGVCvrCYnmbuz+KqsCeZA
+          gIV0AQaV5R7Tk2RPjOHYGrYvdz5D8dbIywFuMPs57zOLwW4Uwci7gJYNluCFjWThrgaTikEvL7qV
+          39vv4nTpUtf+++0WZBZg9Xet9CYV/s1VFdQPwZro/RAQcgy75BetsIJB11f79H9Yg0jo7V5EOc1B
+          wcWHTIosJL4S4r8+KZ9aU7vEQgLlfpRE+xXt5nXto58knJCR9wLMrVhLqctxIbcPhK5kywc2dIpO
+          iWcSlpdBGN41Sml97EZT6+olRDOEXjJA83lMRiEBbS1zPPeFl6Mn/QVtNrDMNjr9qxMHRNdDVmn/
+          iv4Z6z+TNW9FiNBCpNXWAbFc5LYqWrTdlu3gvanLY7SPDKrFNVfaSv0xv9qFZ/8gyN1FSt3aCcH3
+          UlcXQ5zKYA2gkqiu9X54VMWZkNdpL5/VPa3W5qO9Of67xwElU5Xa/Hh5Ed9g1JCCp2VlnCSu8FH4
+          fom14DWq7KDJFFHQiS7geXHJ5o4eb5EWA4lsuDnGGdEsCiCk8EVfqYRIoR0Rw7B377yIe0BYtT+u
+          rkMNF7434YZpw1VfIuNzhIROxRdXMCUbEiOfsc2Mj9MmtF09E7hRRo2Lh6WLLYEBJEWDLbtUeMyA
+          h0D8DN4CCRfCWOStqvPnHaGx8N5UGwgNlMfQKWSvkoZZWnG+bUSjgTmt0qwGveAMOqNZ8QKEtr5a
+          7WB14B+Yln8lu4H6vcWzWv55itQSF/VJvAAu0Z4yBb83tmpVYfyXdo7ScBAw0P+BQ0d3KJr0lFvK
+          NJoCOzhhKKqVlDjVQLeBecgNxGS6cm8UQW4t02XYK28famf9YkHfOl9K1U+/Vs0WeVbU6FXB0bJ3
+          NwejDFjEirwJjhV06/R4X0080Lk6P+9gCK5uyK4wvYx50yEOv5DUh6k1H2w+HRr8qH9VRIJpE8tW
+          x4NbnFZXjXj9eS7q7wfSsHSFMl5dTCuLS9kGHt4V4IoznCL9OIAFeowtK+IfmRpMSg/59IRWIwGI
+          WsUOPsSabUjn2c6xtryCNYaYACHYZoxZ4Rvdg9KF3LxnWaMIROsOCxjCOvYfZiiaQH/MNFP6b5b3
+          P+JzcittVaMpbztlXGmGPbZvlv+Hdrf9PsqQ8ptO5uYoy8w6l3bszjoSJV+du4JP9w7HRF5KlY9z
+          YsfrGaJ5075y/7Ox91iYvJoHMzUznNMIcBUIW79chTxruq/VaFkaiWdDxPnA3M5zI1TRnWEdwLmg
+          tmfATeZVcc1vhi+vSD+CFRYBaZgAuJ+3Yzb0ryeb0In6ULGMkmvrn6GxB+fvYivVQAQkOWDg5sgz
+          Fs205fKzkj41YwA1mUbqFQMPmSdha4G6P7UenX1ucUOocIWlLX+0prcmPJZzT6Ia1wK2gLj9dIsG
           EOF
 
-      - name: Arayüz dosyası 3/5
+      - name: Uygulama verisi 3/3
         working-directory: app
         run: |
-          cat >> www/index.html << 'EOF'
-              else if(mode!='book'){$('paper').style.transform='';zdoc(dz*g.s,g.m[0],g.m[1])}
-              return}
-            if(e.touches.length)return;var c=e.changedTouches[0];
-            if(mode=='book'){if(editMode&&!g.mv&&Date.now()-g.t<300){edTap(c.clientX,c.clientY);return}var dx=c.clientX-g.x,dy=c.clientY-g.y;
-              if(Math.abs(dx)>60&&Math.abs(dy)<90){bgo(dx<0?1:-1)}
-              else if(!g.mv&&Date.now()-g.t<300){var xx=c.clientX/innerWidth;
-                if($('set').style.display=='flex')$('set').style.display='none';
-                else if(xx<.3)bgo(-1);else if(xx>.7)bgo(1);else ui($('bb').style.display!='flex')}
-              return}
-            if(editMode&&!g.mv&&Date.now()-g.t<250&&(mode=='pdf'||mode=='doc'||mode=='sheet')){edTap(c.clientX,c.clientY);return}
-            if(!g.mv&&Date.now()-g.t<250&&mode=='pdf'&&addMode){addMode=0;placeAt(c.clientX,c.clientY);return}
-            if(!g.mv&&Date.now()-g.t<250){var n=Date.now();
-              if(n-(g.lt||0)<320){g.lt=0;var x=c.clientX,y=c.clientY;
-                if(mode=='pdf')setZ(zoom>1.2?1:2.5,x,y);
-                else if(mode=='img'){if(T.s>1)T={x:0,y:0,s:1};else{var r=$('iv').getBoundingClientRect();T={s:3,x:-(x-r.left-r.width/2)*2,y:-(y-r.top-r.height/2)*2}}ap2()}
-                else{var f0=mode=='sheet'?dz:1;zdoc(dz>1.3?(mode=='sheet'?dz:1):1.8,x,y)}
-              }else g.lt=n}
-          });
-
-          /* Kaydırma: sayfa göstergesi + konum kaydı */
-          var tm;addEventListener('scroll',function(){
-            if(mode=='pdf'&&pdf&&$('pw')&&$('pw').firstChild){var h=$('pw').firstChild.offsetHeight+8,top=$('pw').getBoundingClientRect().top+scrollY,
-              c=Math.min(pdf.numPages,Math.max(1,Math.floor((scrollY+innerHeight/3-top)/h)+1));$('pill').textContent=c+' / '+pdf.numPages;LS['q'+key]=c}
-            else if(mode=='doc'||mode=='sheet'){clearTimeout(tm);tm=setTimeout(function(){LS['d'+key]=scrollY/Math.max(1,document.body.scrollHeight)},300)}
-          });
-           /* ===== Kaydet / paylaş ===== */
-          var curBuf=null,hist=[],lastMime='';
-          function b64(u){var r='',i=0;for(;i<u.length;i+=32768)r+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(r)}
-          async function saveFile(name,mime,data){
-            var u=data instanceof Blob?new Uint8Array(await data.arrayBuffer()):(data instanceof Uint8Array?data:new Uint8Array(data));
-            lastMime=mime;
-            if(window.AndroidOpen&&AndroidOpen.save){var r=AndroidOpen.save(name,mime,b64(u));$('info').textContent=r.indexOf('HATA')==0?r:'💾 Kaydedildi: '+r;return r}
-            var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:mime}));a.download=name;a.click()}
-          function stamp(){var d=new Date(),p=function(n){return('0'+n).slice(-2)};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}
-          function base(n){return n.replace(/\.[^.]+$/,'')}
-          var MM={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',epub:'application/epub+zip',txt:'text/plain',md:'text/plain',csv:'text/csv',html:'text/html',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',svg:'image/svg+xml',rtf:'application/rtf',xls:'application/vnd.ms-excel'};
-          function mimeOf(x){return MM[x]||'application/octet-stream'}
-          async function kaydet(){var n=hist.length?base(cur.n)+'_duzenlendi.'+cur.x:cur.n;await saveFile(n,mimeOf(cur.x),curBuf)}
-          async function paylas(){await kaydet();if(window.AndroidOpen&&AndroidOpen.share)AndroidOpen.share(lastMime)}
-          async function geriAl(){var b=hist.pop();if(b){var nf=new File([b],cur.n);nf.__ed=b.__ed;await op(nf,1)}}
-          function toBytes(c,t){return new Promise(function(r){c.toBlob(function(b){b.arrayBuffer().then(function(a){r(new Uint8Array(a))})},t,.92)})}
-          async function toCanvas(buf){var bm=await createImageBitmap(new Blob([buf])),k=Math.min(1,4000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c}
-          function decT(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1254').decode(buf)}}
-
-          /* ===== Menü ===== */
-          function canRep(x){return['pdf','docx','pptx','xlsx','epub','txt','md','csv','html','htm','fb2'].indexOf(x)>-1}
-          function mn(){var m=$('menu'),it=[],x=cur&&cur.x;
-            if(mode=='pdf')it=[['📖 Kitap modu (metni akıt)',flow],['✏️ Yazı ekle',addOn],['🗂 Sayfaları düzenle',pgs],['🌙 Gece modu',nt],['🔢 Sayfaya git',function(){$('pill').click()}],['🔍 Ara',ts]];
-            else if(mode=='book')it=[['Aa Yazı ayarları',function(){ui(true);$('set').style.display='flex'}],[sp?'⏹ Okumayı durdur':'🔊 Sesli oku',tts],['🔍 Ara',ts]].concat(pdf?[['📄 PDF görünümü',async function(){show('pdf');await build()}]]:[]);
-            else if(mode=='doc'||mode=='sheet')it=[['↔ Ekrana sığdır',fit],['➕ Yakınlaştır',function(){zdoc(dz*1.25)}],['➖ Uzaklaştır',function(){zdoc(dz/1.25)}],[sp?'⏹ Okumayı durdur':'🔊 Sesli oku',tts],['🔍 Ara',ts]];
-            else if(mode=='img')it=[['↺ Ekrana sığdır',function(){T={x:0,y:0,s:1};ap2()}]];
-            if(mode!='img'&&canRep(x)&&!(x=='pdf'&&mode=='book'))it.unshift(['🔁 Bul & Değiştir',rdlg]);
-            if(mode!='img'&&curBuf){it.push(['💾 Kaydet',kaydet],['📤 Paylaş',paylas]);if(hist.length)it.push(['↶ Geri al',geriAl])}
-            if(m.style.display=='block'){m.style.display='none';return}
-            m.innerHTML='';it.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.onclick=function(){m.style.display='none';a[1]()};m.appendChild(b)});m.style.display='block'}
-
-          /* ===== Dosya türü kutucukları + çoklu seçim ===== */
-          var EXTS=['pdf','docx','xlsx','xls','csv','pptx','epub','fb2','txt','md','rtf','odt','ods','html','jpg','jpeg','png','webp','gif','bmp','svg','cbz'];
-          var SEL=JSON.parse(LS.sel2||'null')||['pdf','docx','xlsx','xls','csv','pptx','epub','fb2','txt','rtf','odt','ods','cbz'];
-          function fmOpen(){var b=$('fmb');b.innerHTML='';EXTS.forEach(function(x){var l=document.createElement('label');l.innerHTML='<input type="checkbox" data-x="'+x+'"'+(SEL.indexOf(x)>-1?' checked':'')+'> '+x.toUpperCase();b.appendChild(l)});$('fm').style.display='flex';fmCnt()}
-          function fmCnt(){SEL=[].map.call(document.querySelectorAll('#fmb input:checked'),function(i){return i.dataset.x});LS.sel2=JSON.stringify(SEL);$('fmgo').textContent='Uygula ('+SEL.length+' tür)'}
-          function fmAll(v){document.querySelectorAll('#fmb input').forEach(function(i){i.checked=v});fmCnt()}
-          function fmGo(){if(!SEL.length){$('info').textContent='En az bir tür işaretle';return}
-            var a=[];SEL.forEach(function(x){a.push('.'+x);if(MM[x])a.push(MM[x])});
-            $('f').accept=SEL.length==EXTS.length?'':a.join(',');$('f').multiple=true;$('fm').style.display='none';$('f').click()}
-          $('f').onchange=async function(e){
-            var fs=[].slice.call(e.target.files);e.target.value='';
-            var ok=fs.filter(function(f){return SEL.indexOf(f.name.split('.').pop().toLowerCase())>-1}),skip=fs.length-ok.length;
-            if(!ok.length){if(fs.length)$('info').textContent='Seçilen dosya türleri işaretli değil';return}
-            if(ok.length==1){op(ok[0]);return}
-            for(var i=0;i<ok.length;i++)await rsave(ok[i],ok[i].name+ok[i].size);
-            flt='all';rec();$('info').textContent=ok.length+' dosya kitaplığa eklendi'+(skip?' ('+skip+' atlandı)':'')};
-
-          /* ===== Bul & Değiştir ===== */
-          function rx(a,cs){return new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),cs?'g':'gi')}
-          function rdlg(){$('r1').value=$('q').value||'';$('rp').style.display='flex'}
-          async function rgo(){var a=$('r1').value,b=$('r2').value;if(!a)return;$('rp').style.display='none';$('info').textContent='Değiştiriliyor...';
-            try{var r=await doRep(a,b,$('r3').checked,$('r4').checked);if(!r.n){$('info').textContent='Bulunamadı';return}
-              hist.push(curBuf);await op(new File([r.bytes],cur.n),1);
-              $('info').textContent=r.n+' yer değiştirildi'+(r.w?' ⚠ '+r.w:'')+' — ⋮ → Kaydet'}
-            catch(e){$('info').textContent='Hata: '+e.message}}
-          async function doRep(a,b,cs,ac){var x=cur.x,n=0;
-            if(x=='pdf')return await pdfRep(a,b,cs,ac);
-            if(x=='docx')return await ooxml(a,b,cs,ac,/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/,'w:p','w:t');
-            if(x=='pptx')return await ooxml(a,b,cs,ac,/^ppt\/slides\/slide\d+\.xml$/,'a:p','a:t');
-            if(x=='xlsx')return await ooxml(a,b,cs,ac,/^xl\/sharedStrings\.xml$/,'si','t');
-            var rp=function(t){var ms=findAll(t,a,cs,ac);if(!ms.length)return t;n+=ms.length;return splice(t,ms,a.length,esc(b))};
-            var tnodes=function(t){return t.replace(/>([^<]+)</g,function(m0,t2){return '>'+rp(t2)+'<'})};
-            if(x=='epub'){var z=await JSZip.loadAsync(curBuf);for(var f of Object.keys(z.files).filter(function(k){return /\.x?html?$/i.test(k)}))z.file(f,tnodes(await z.file(f).async('string')));
-              return{bytes:await z.generateAsync({type:'uint8array',compression:'STORE'}),n:n}}
-            var t=decT(curBuf);
-            if(x=='html'||x=='htm'||x=='fb2')t=tnodes(t);else{var ms=findAll(t,a,cs,ac);n=ms.length;t=splice(t,ms,a.length,b)}
-            return{bytes:new TextEncoder().encode(t),n:n}}
-          async function ooxml(a,b,cs,ac,files,pt,tt){
-            var z=await JSZip.loadAsync(curBuf),n=0;
-            for(var f of Object.keys(z.files).filter(function(k){return files.test(k)})){
-              var d=new DOMParser().parseFromString(await z.file(f).async('string'),'text/xml');
-              [].slice.call(d.getElementsByTagName(pt)).forEach(function(p){
-                var ts=[].slice.call(p.getElementsByTagName(tt));if(!ts.length)return;
-                var tx=ts.map(function(t){return t.textContent}),full=tx.join(''),ms=findAll(full,a,cs,ac);
-                if(!ms.length)return;n+=ms.length;
-                var st=[],c=0;tx.forEach(function(t){st.push(c);c+=t.length});var out=tx.slice();
-                for(var k=ms.length-1;k>=0;k--){var s0=ms[k],i0=0;while(i0<tx.length-1&&st[i0+1]<=s0)i0++;
-                  var rem=a.length,pos=s0-st[i0],o=out[i0],take=Math.min(rem,o.length-pos);
-                  out[i0]=o.slice(0,pos)+b+o.slice(pos+take);rem-=take;
-                  for(var j=i0+1;j<tx.length&&rem>0;j++){var tk=Math.min(rem,out[j].length);out[j]=out[j].slice(tk);rem-=tk}}
-                ts.forEach(function(t,i){if(out[i]!==tx[i]){t.textContent=out[i];if(tt=='w:t')t.setAttribute('xml:space','preserve')}})});
-              z.file(f,new XMLSerializer().serializeToString(d))}
-            return{bytes:await z.generateAsync({type:'uint8array',compression:'DEFLATE'}),n:n}}
-
-          /* ===== PDF'te yazı değiştirme: aynı boyut, aynı satır düzeni ===== */
-          function fam(n,fo){n=n||'';if(/calibri|carlito/i.test(n))return'Carlito';if(/courier|mono|consolas|typewriter/i.test(n))return'LiberationMono';
-            if(/times|georgia|cambria|garamond|palatino|minion|roman|serif/i.test(n)&&!/sans/i.test(n))return'LiberationSerif';return fo&&fo.isSerifFont?'LiberationSerif':'LiberationSans'}
-          function segsOf(tc){
-            var it=tc.items.filter(function(i){var z=Math.hypot(i.transform[0],i.transform[1]);return fx(i.str).trim()!==''&&z>0&&Math.abs(i.transform[1])<.01*z});
-            it.forEach(function(i){i.x=i.transform[4];i.y=i.transform[5];i.sz=Math.hypot(i.transform[0],i.transform[1])});
-            it.sort(function(a,b){return b.y-a.y});var cl=[];
-            it.forEach(function(i){var c=cl[cl.length-1];if(c&&Math.abs(c[0].y-i.y)<.3*i.sz)c.push(i);else cl.push([i])});
-            var sg=[];
-            cl.forEach(function(c){c.sort(function(a,b){return a.x-b.x});var cu=null;
-              c.forEach(function(i){
-                if(cu&&i.x-cu.x1>1.2*cu.sz){sg.push(cu);cu=null}
-                if(!cu)cu={parts:[],text:'',x0:i.x,y:i.y,sz:i.sz,it:i,x1:i.x};
-                if(cu.text&&i.x-cu.x1>.15*cu.sz&&!/\s$/.test(cu.text)&&!/^\s/.test(fx(i.str)))cu.text+=' ';
-                cu.parts.push({o:cu.text.length,l:fx(i.str).length,x:i.x,w:i.width,f:i.fontName,t:fx(i.str)});cu.text+=fx(i.str);cu.x1=i.x+i.width;cu.sz=Math.max(cu.sz,i.sz);if(i.width>cu.it.width)cu.it=i});
-              if(cu)sg.push(cu)});
-            return sg}
-          function paras(sg,pv){if(!sg.length)return[];
-            var minL=Math.min.apply(null,sg.map(function(s){return s.x0})),pr=pv[2]-(minL-pv[0]);
-            sg.forEach(function(s){var R=pr;sg.forEach(function(t){if(t!==s&&Math.abs(t.y-s.y)<.3*s.sz){s.cell=1;if(t.x0>s.x1)R=Math.min(R,t.x0-.8*s.sz)}});s.R=R});
-            var used=[],P=[];
-            sg.forEach(function(s,i){if(used[i])return;used[i]=1;var p=[s],last=s;
-              for(var j=i+1;j<sg.length;j++){var t=sg[j];if(used[j])continue;var dy=last.y-t.y;
-                var lead=p.length>1?(p[0].y-last.y)/(p.length-1):0;if(dy>(lead?lead*1.35:1.75*last.sz))break;if(dy<.9*last.sz)continue;
-                if(Math.abs(t.x0-last.x0)>2.5*last.sz||Math.abs(t.sz-last.sz)>.15*last.sz)continue;if(t.it.fontName!==last.it.fontName)break;if(last.cell||t.cell)break;
-                if(!(last.x1>=last.R-.18*(last.R-last.x0)))break;
-                p.push(t);used[j]=1;last=t}
-              P.push(p)});
-            return P}
-          var MXC=document.createElement('canvas').getContext('2d');
-          function mw(t){MXC.font='100px Arial,"Liberation Sans",Helvetica,sans-serif';return MXC.measureText(t).width}
-          function xAt(s,off){var p=s.parts[0];for(var i=0;i<s.parts.length;i++){if(s.parts[i].o<=off)p=s.parts[i];else break}var k=off-p.o;if(k<=0)return p.x;if(k>=p.l)return p.x+p.w;var tt=p.t||'',tot=mw(tt),r=tot>0?mw(tt.slice(0,k))/tot:k/p.l;return p.x+p.w*r}
-          function wrapT(t,f,sz,w0,w1){var L=[],c='',lim=w0;t.split(' ').forEach(function(w){var u=c?c+' '+w:w;if(c&&f.widthOfTextAtSize(u,sz)>lim){L.push(c);c=w;lim=w1}else c=u});L.push(c);return L}
-          async function pdfRep(a,b,cs,ac){
-            var doc=await PDFLib.PDFDocument.load(curBuf.slice(0)),pj=await pdfjsLib.getDocument({data:curBuf.slice(0),cMapUrl:'cmaps/',cMapPacked:true,standardFontDataUrl:'standard_fonts/'}).promise;
-            var cnt=0,warn=0,FC={},rgb=PDFLib.rgb;doc.registerFontkit(fontkit);
-            async function getF(file){if(!FC[file]){var r=await fetch('fonts/'+file+'.ttf');if(!r.ok)throw new Error('Yazı tipi bulunamadı: '+file);FC[file]=await doc.embedFont(await r.arrayBuffer(),{subset:true})}return FC[file]}
-            for(var pn=1;pn<=pj.numPages;pn++){
-              $('info').textContent='Değiştiriliyor '+pn+'/'+pj.numPages;
-              var pg=await pj.getPage(pn),tc=await pg.getTextContent({disableCombineTextItems:true});
-              var sg=segsOf(tc),PS=paras(sg,pg.view);if(!PS.some(function(p){return findAll(p.map(function(s){return s.text}).join(' '),a,cs,ac).length}))continue;
-              var lp=doc.getPage(pn-1);if(lp.getRotation().angle){warn++;continue}
-              await pg.getOperatorList();
-              var vp2=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp2.width;cv.height=vp2.height;
-              var cx=cv.getContext('2d',{willReadFrequently:true});await pg.render({canvasContext:cx,viewport:vp2}).promise;
-              var samp=function(x0,y0,x1,y1){var p=vpPt(vp2,x0,y0),q=vpPt(vp2,x1,y1),
-                  L=Math.max(0,Math.floor(Math.min(p[0],q[0]))),T=Math.max(0,Math.floor(Math.min(p[1],q[1]))),W=Math.min(cv.width-L,Math.ceil(Math.abs(p[0]-q[0]))),H=Math.min(cv.height-T,Math.ceil(Math.abs(p[1]-q[1])));
-                if(W<2||H<2)return{bg:[255,255,255],fg:[0,0,0]};
-                var d=cx.getImageData(L,T,W,H).data,hs={},best=0,bg=[255,255,255],i;
-                for(i=0;i<d.length;i+=4){var k=(d[i]>>4)+','+(d[i+1]>>4)+','+(d[i+2]>>4),h=hs[k]=(hs[k]||0)+1;if(h>best){best=h;bg=[d[i],d[i+1],d[i+2]]}}
-                var ar=[];for(i=0;i<d.length;i+=4)ar.push([Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2]),d[i],d[i+1],d[i+2]]);
-                ar.sort(function(u,v){return v[0]-u[0]});var nn=Math.max(1,Math.floor(ar.length*.06)),f=[0,0,0];
-                for(i=0;i<nn;i++){f[0]+=ar[i][1];f[1]+=ar[i][2];f[2]+=ar[i][3]}
-                return{bg:bg,fg:f.map(function(v){return v/nn})}};
-              var col=function(c){return rgb(c[0]/255,c[1]/255,c[2]/255)};
-              
-              for(var pi=0;pi<PS.length;pi++){var p=PS[pi],tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c0=0;
-                tx.forEach(function(t){ls.push(c0);c0+=t.length+1});
-                var ms=findAll(full,a,cs,ac);
-                if(!ms.length)continue;cnt+=ms.length;
-                var first=ms[0],li=0;while(li<p.length-1&&ls[li+1]<=first)li++;
-                var s0=p[li],sz=s0.sz,nf=splice(full,ms,a.length,b),rest=nf.slice(first);
-                var fo=null;try{fo=pg.commonObjs.get(s0.it.fontName)}catch(e){}
-                var nm=fo&&fo.name||'',bd=(fo&&fo.bold)||/bold|black|heavy/i.test(nm),it=(fo&&fo.italic)||/italic|oblique/i.test(nm),fm=fam(nm,fo);
-                var fn=await getF(fm+'-'+(fm=='LiberationMono'?(bd?'Bold':'Regular'):(bd&&it?'BoldItalic':bd?'Bold':it?'Italic':'Regular')));
-                var xs=xAt(s0,first-ls[li]),R=s0.R,lead=p.length>1?Math.abs(p[0].y-p[p.length-1].y)/(p.length-1):1.2*sz;
-                var OL=p.slice(li),NL;
-                try{NL=wrapT(rest,fn,sz,R-xs,R-OL[Math.min(1,OL.length-1)].x0)}catch(e){warn++;continue}
-                var o0=[tx[li].slice(first-ls[li])].concat(OL.slice(1).map(function(s){return s.text}));
-                var colr=samp(s0.x0,s0.y-.25*sz,s0.x1,s0.y+.88*sz);
-                for(var j=0;j<Math.max(NL.length,OL.length);j++){
-                  var sj=OL[j],x0=j==0?xs:(sj?sj.x0:OL[OL.length-1].x0),y=sj?sj.y:OL[OL.length-1].y-(j-OL.length+1)*lead;
-                  if(j<NL.length&&sj&&NL[j].replace(/\s+/g,' ').trim()===o0[j].replace(/\s+/g,' ').trim())continue;
-                  if(sj)lp.drawRectangle({x:x0-.5,y:y-.25*sz,width:Math.max(sj.x1,sj.x0)-x0+1.5,height:1.13*sz,color:col(colr.bg),borderWidth:0});
-                  if(j<NL.length)lp.drawText(NL[j],{x:x0,y:y,size:sz,font:fn,color:col(colr.fg)});
-                  if(!sj){var ex=y;if(sg.some(function(o){return p.indexOf(o)<0&&Math.abs(o.y-ex)<.8*sz&&o.x1>x0&&o.x0<R}))warn++}}
-              }
-            }
-            return{bytes:await doc.save(),n:cnt,w:warn?warn+' yerde satır taşması/uyumsuzluk olabilir, önizlemeye bak':''}}
-
-          /* ===== Sayfaları düzenle ===== */
-          var PG=[],TH={};
-          async function pgs(){$('pe').style.display='flex';$('peg').innerHTML='<p style="grid-column:1/4;text-align:center">Küçük resimler hazırlanıyor...</p>';
-            TH={};PG=[];for(var n=1;n<=pdf.numPages;n++){PG.push({n:n,rot:0,sel:0});var g=await pdf.getPage(n),vp=g.getViewport({scale:.28}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
-              await g.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;TH[n]=c.toDataURL('image/jpeg',.7)}
-            peR()}
-          function peR(){$('peg').innerHTML=PG.map(function(p,i){return '<div class="th'+(p.sel?' sel':'')+'" onclick="peT('+i+')"><div class="im"><img src="'+TH[p.n]+'" style="transform:rotate('+p.rot+'deg)"></div><b>'+(i+1)+'</b></div>'}).join('')}
-          function peT(i){PG[i].sel=!PG[i].sel;peR()}
-          function peAll(){var v=PG.some(function(p){return!p.sel});PG.forEach(function(p){p.sel=v});peR()}
-          function peSel(){return PG.filter(function(p){return p.sel})}
-          function peRot(){var s=peSel();if(!s.length){$('info').textContent='Önce sayfa seç';return}s.forEach(function(p){p.rot=(p.rot+90)%360});peR()}
-          function peDel(){if(!peSel().length){$('info').textContent='Önce sayfa seç';return}PG=PG.filter(function(p){return!p.sel});peR()}
-          function peMove(d){var a=PG.slice(),i,t;if(d<0){for(i=1;i<a.length;i++)if(a[i].sel&&!a[i-1].sel){t=a[i];a[i]=a[i-1];a[i-1]=t}}else{for(i=a.length-2;i>=0;i--)if(a[i].sel&&!a[i+1].sel){t=a[i];a[i]=a[i+1];a[i+1]=t}}PG=a;peR()}
-          async function buildPdf(list){var src=await PDFLib.PDFDocument.load(curBuf.slice(0)),out=await PDFLib.PDFDocument.create(),cp=await out.copyPages(src,list.map(function(p){return p.n-1}));
-            cp.forEach(function(pg,i){pg.setRotation(PDFLib.degrees((pg.getRotation().angle+list[i].rot)%360));out.addPage(pg)});return await out.save()}
-          async function peExt(){var s=peSel();if(!s.length){$('info').textContent='Önce sayfa seç';return}await saveFile(base(cur.n)+'_secilen_'+stamp()+'.pdf','application/pdf',await buildPdf(s))}
-          async function peApply(){if(!PG.length)return;var b=await buildPdf(PG);hist.push(curBuf);$('pe').style.display='none';await op(new File([b],cur.n),1);$('info').textContent='Uygulandı — ⋮ → Kaydet'}
-
-          /* ===== PDF birleştir ===== */
-          var MG=[];
-          function mgOpen(){MG=[];mgR();$('mg').style.display='flex'}
-          $('mgi').onchange=async function(e){for(var f of [].slice.call(e.target.files))MG.push({n:f.name,b:await f.arrayBuffer(),x:f.name.split('.').pop().toLowerCase()});e.target.value='';mgR()};
-          function mgR(){$('mgl').innerHTML=MG.map(function(m,i){return '<div class="it"><div class="bd" style="background:'+col(m.x)+'">'+esc(m.x.toUpperCase().slice(0,4))+'</div><div class="nm"><b>'+esc(m.n)+'</b></div><button onclick="mgM('+i+',-1)">↑</button><button onclick="mgM('+i+',1)">↓</button><button class="x" onclick="mgD('+i+')">✕</button></div>'}).join('')||'<p style="text-align:center;opacity:.6;margin-top:30vh">＋ Ekle ile PDF veya resim seç</p>'}
+          cat >> payload.b64 << 'EOF'
+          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
           EOF
 
-      - name: Arayüz dosyası 4/5
+      - name: Uygulamayi ac ve dogrula
         working-directory: app
         run: |
-          cat >> www/index.html << 'EOF'
-          function mgM(i,d){var j=i+d;if(j<0||j>=MG.length)return;var t=MG[i];MG[i]=MG[j];MG[j]=t;mgR()}
-          function mgD(i){MG.splice(i,1);mgR()}
-          async function mgGo(){if(!MG.length)return;$('info').textContent='Birleştiriliyor...';var out=await PDFLib.PDFDocument.create();
-            for(var m of MG){if(m.x=='pdf'){var s=await PDFLib.PDFDocument.load(m.b);(await out.copyPages(s,s.getPageIndices())).forEach(function(p){out.addPage(p)})}
-              else{var c=await toCanvas(m.b),im=await out.embedJpg(await toBytes(c,'image/jpeg')),k=c.height>=c.width?Math.min(595/c.width,842/c.height):Math.min(842/c.width,595/c.height);
-                out.addPage([c.width*k,c.height*k]).drawImage(im,{x:0,y:0,width:c.width*k,height:c.height*k})}}
-            var b=await out.save(),nm='Birlestirilmis_'+stamp()+'.pdf';$('mg').style.display='none';await saveFile(nm,'application/pdf',b);await op(new File([b],nm))}
+          mkdir -p payload www
+          base64 -d payload.b64 | tar -xJ -C payload
+          ls -la payload
+          echo "c3b4c4be1a793db2286e8655712dbc85d761a26a90256db2910c1bec9888cd0d  payload/index.html" | sha256sum -c -
+          echo "81d1b6928518fb0dfd773d74729703c8199f41be570917577cc2821d58425ee8  payload/MainActivity.java" | sha256sum -c -
+          echo "87df7cec4ce60d186fc35aeaad3c8df334e68099f38a7a27a8a5a363360e6c81  payload/OkFiles.java" | sha256sum -c -
+          echo "bca400a03d28aee4773914b6e0f965e348c6e360c0ddf1eee48ad59fbfe7f483  payload/MainActivity.basic.txt" | sha256sum -c -
+          cp payload/index.html www/index.html
+          echo "UYGULAMA VERISI TAMAM"
 
-          /* ===== Tarayıcı ===== */
-          var SP=[],si=0,stream=null,scG=0;
-          function hy(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
-          function def(c){var m=.04;return[[c.width*m,c.height*m],[c.width*(1-m),c.height*m],[c.width*(1-m),c.height*(1-m)],[c.width*m,c.height*(1-m)]]}
-          function autoQ(c){var s=Math.min(1,320/Math.max(c.width,c.height)),w=Math.round(c.width*s),h=Math.round(c.height*s),t=document.createElement('canvas');t.width=w;t.height=h;
-            var x=t.getContext('2d');x.drawImage(c,0,0,w,h);var d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h),hs=new Array(256).fill(0),i;
-            for(i=0;i<w*h;i++){var v=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0;g[i]=v;hs[v]++}
-            var tot=w*h,sum=0,sb=0,wb=0,mx=0,th=128;for(i=0;i<256;i++)sum+=i*hs[i];
-            for(i=0;i<256;i++){wb+=hs[i];if(!wb)continue;var wf=tot-wb;if(!wf)break;sb+=i*hs[i];var mb=sb/wb,mf=(sum-sb)/wf,bt=wb*wf*(mb-mf)*(mb-mf);if(bt>mx){mx=bt;th=i}}
-            var a=[1e9,0,0],b=[-1e9,0,0],e=[-1e9,0,0],f=[1e9,0,0],n=0;
-            for(var y=0;y<h;y++)for(var xx=0;xx<w;xx++)if(g[y*w+xx]>th){n++;var p=xx+y,q=xx-y;if(p<a[0])a=[p,xx,y];if(p>b[0])b=[p,xx,y];if(q>e[0])e=[q,xx,y];if(q<f[0])f=[q,xx,y]}
-            if(n<tot*.15||n>tot*.92)return def(c);var k=1/s;return[[a[1]*k,a[2]*k],[e[1]*k,e[2]*k],[b[1]*k,b[2]*k],[f[1]*k,f[2]*k]]}
-          function hom(a,b){var A=[],B=[],i,r,c;for(i=0;i<4;i++){var x=a[i][0],y=a[i][1],u=b[i][0],v=b[i][1];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
-            for(i=0;i<8;i++){var m=i;for(r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;var t=A[i];A[i]=A[m];A[m]=t;var tb=B[i];B[i]=B[m];B[m]=tb;
-              for(r=i+1;r<8;r++){var f=A[r][i]/A[i][i];for(c=i;c<8;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}
-            var X=new Array(8);for(i=7;i>=0;i--){var s=B[i];for(c=i+1;c<8;c++)s-=A[i][c]*X[c];X[i]=s/A[i][i]}return X}
-          function warp(c,q){var W=Math.max(hy(q[0],q[1]),hy(q[3],q[2])),H=Math.max(hy(q[0],q[3]),hy(q[1],q[2])),k=Math.min(1,2600/Math.max(W,H,1));W=Math.max(2,Math.round(W*k));H=Math.max(2,Math.round(H*k));
-            var M=hom([[0,0],[W,0],[W,H],[0,H]],q),o=document.createElement('canvas');o.width=W;o.height=H;var ox=o.getContext('2d'),od=ox.createImageData(W,H),sd=c.getContext('2d').getImageData(0,0,c.width,c.height),sw=c.width,sh=c.height,S=sd.data,O=od.data;
-            for(var y=0;y<H;y++)for(var x=0;x<W;x++){var z=M[6]*x+M[7]*y+1,u=(M[0]*x+M[1]*y+M[2])/z,v=(M[3]*x+M[4]*y+M[5])/z,x0=Math.floor(u),y0=Math.floor(v),o4=(y*W+x)*4;
-              if(x0<0||y0<0||x0>=sw-1||y0>=sh-1){O[o4]=O[o4+1]=O[o4+2]=255;O[o4+3]=255;continue}
-              var fx=u-x0,fy=v-y0,i0=(y0*sw+x0)*4,i1=i0+4,i2=i0+sw*4,i3=i2+4;
-              for(var j=0;j<3;j++)O[o4+j]=S[i0+j]*(1-fx)*(1-fy)+S[i1+j]*fx*(1-fy)+S[i2+j]*(1-fx)*fy+S[i3+j]*fx*fy;O[o4+3]=255}
-            ox.putImageData(od,0,0);return o}
-          function filt(c,f){if(f=='orig')return c;var W=c.width,H=c.height,o=document.createElement('canvas');o.width=W;o.height=H;var x=o.getContext('2d');x.drawImage(c,0,0);
-            var d=x.getImageData(0,0,W,H),D=d.data,sm=document.createElement('canvas'),sw=Math.max(8,W>>3),sh=Math.max(8,H>>3);sm.width=sw;sm.height=sh;var sx=sm.getContext('2d');sx.filter='blur(2px)';sx.drawImage(c,0,0,sw,sh);
-            var bc=document.createElement('canvas');bc.width=W;bc.height=H;var bx=bc.getContext('2d');bx.drawImage(sm,0,0,W,H);var B=bx.getImageData(0,0,W,H).data;
-            for(var i=0;i<D.length;i+=4){var r=D[i]/(B[i]*1.08+1),g=D[i+1]/(B[i+1]*1.08+1),b=D[i+2]/(B[i+2]*1.08+1);
-              if(f=='bw'){var l=(r*.3+g*.59+b*.11);r=g=b=l<.84?0:1}
-              else if(f=='gray'){var l2=Math.min(1,(r*.3+g*.59+b*.11));r=g=b=Math.pow(l2,1.4)}
-              else{r=Math.pow(Math.min(1,r),1.4);g=Math.pow(Math.min(1,g),1.4);b=Math.pow(Math.min(1,b),1.4)}
-              D[i]=Math.min(255,r*255);D[i+1]=Math.min(255,g*255);D[i+2]=Math.min(255,b*255)}
-            x.putImageData(d,0,0);return o}
-          function scPh(p){$('cv').style.display=p=='cam'?'block':'none';$('ec').style.display=p=='edit'?'block':'none';$('cam').style.display=p=='cam'?'flex':'none';$('edt').style.display=p=='edit'?'flex':'none';$('scf').style.display=p=='edit'?'flex':'none';$('sct').style.display=p=='edit'?'flex':'none';$('cnt').textContent=SP.length}
-          async function camStart(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false});$('cv').srcObject=stream}catch(e){$('info').textContent='Kamera açılamadı ('+e.message+'). 🖼 ile fotoğraf seç'}}
-          function camStop(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
-          async function scOpen(g){$('sc').style.display='flex';SP=[];si=0;scG=g?1:0;scPh('cam');if(g)$('gf').click();else camStart()}
-          function scX(f){if(!f&&SP.length&&!confirm('Taramalar silinsin mi?'))return;camStop();SP=[];$('sc').style.display='none'}
-          async function shot(){var v=$('cv');if(!v.videoWidth)return;var c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);SP.push({src:c});$('cnt').textContent=SP.length;$('info').textContent='📸 '+SP.length+'. sayfa'}
-          $('gf').onchange=async function(e){var fs=[].slice.call(e.target.files);e.target.value='';for(var f of fs){var bm=await createImageBitmap(f),k=Math.min(1,4000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);SP.push({src:c})}
-            $('cnt').textContent=SP.length;if(scG&&SP.length)scDone()};
-          async function scDone(){if(!SP.length)return;camStop();
-            for(var i=0;i<SP.length;i++){var p=SP[i];if(!p.wp){$('info').textContent='Hazırlanıyor '+(i+1)+'/'+SP.length;await new Promise(function(r){setTimeout(r,30)});p.q=autoQ(p.src);p.wp=warp(p.src,p.q);p.f=p.f||'mag';p.mode='view'}}
-            $('info').textContent='';si=Math.min(si,SP.length-1);scPh('edit');scDraw()}
-          function scDraw(){var p=SP[si],c=$('ec'),x=c.getContext('2d');$('scn').textContent=(si+1)+' / '+SP.length;
-            [].forEach.call(document.querySelectorAll('#scf button'),function(b){b.classList.toggle('on',b.dataset.f==p.f)});$('crb').textContent=p.mode=='crop'?'✔ Tamam':'✂ Kırp';
-            if(p.mode=='crop'){var k=Math.min(1,1600/Math.max(p.src.width,p.src.height));c.width=Math.round(p.src.width*k);c.height=Math.round(p.src.height*k);x.drawImage(p.src,0,0,c.width,c.height);
-              x.strokeStyle='#4f8cff';x.lineWidth=3;x.beginPath();p.q.forEach(function(a,i){i?x.lineTo(a[0]*k,a[1]*k):x.moveTo(a[0]*k,a[1]*k)});x.closePath();x.stroke();
-              p.q.forEach(function(a){x.beginPath();x.arc(a[0]*k,a[1]*k,Math.max(14,c.width/38),0,7);x.fillStyle='#4f8cffcc';x.fill()});p.k=k}
-            else{p.cache=p.cache||{};var o=p.cache[p.f]||(p.cache[p.f]=filt(p.wp,p.f));c.width=o.width;c.height=o.height;x.drawImage(o,0,0)}}
-          var dr=-1;
-          $('ec').addEventListener('pointerdown',function(e){var p=SP[si];if(!p||p.mode!='crop')return;var r=this.getBoundingClientRect(),k=p.k,X=(e.clientX-r.left)*this.width/r.width/k,Y=(e.clientY-r.top)*this.height/r.height/k,b=1e9;dr=-1;
-            p.q.forEach(function(a,i){var d=hy(a,[X,Y]);if(d<b){b=d;dr=i}});if(b*k*r.width/this.width>60)dr=-1;if(dr>-1)this.setPointerCapture(e.pointerId)});
-          $('ec').addEventListener('pointermove',function(e){var p=SP[si];if(dr<0||!p||p.mode!='crop')return;var r=this.getBoundingClientRect(),k=p.k;
-            p.q[dr]=[Math.max(0,Math.min(p.src.width,(e.clientX-r.left)*this.width/r.width/k)),Math.max(0,Math.min(p.src.height,(e.clientY-r.top)*this.height/r.height/k))];scDraw()});
-          $('ec').addEventListener('pointerup',function(){dr=-1});
-          function scF(f){var p=SP[si];p.f=f;p.mode='view';scDraw()}
-          function scCrop(){var p=SP[si];if(p.mode=='crop'){p.wp=warp(p.src,p.q);p.cache=null;p.mode='view'}else p.mode='crop';scDraw()}
-          function scRot(){var p=SP[si],s=p.src,c=document.createElement('canvas');c.width=s.height;c.height=s.width;var x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(s,0,0);p.src=c;p.q=autoQ(c);p.wp=warp(c,p.q);p.cache=null;p.mode='view';scDraw()}
-          function scNav(d){si=Math.max(0,Math.min(SP.length-1,si+d));scDraw()}
-          function scAdd(){scPh('cam');camStart()}
-          function scDel(){SP.splice(si,1);if(!SP.length){scPh('cam');camStart();return}si=Math.min(si,SP.length-1);scDraw()}
-          async function scFinal(){return SP.map(function(p){p.cache=p.cache||{};return p.cache[p.f]||(p.cache[p.f]=filt(p.wp,p.f))})}
-          var OW;
-          async function ocr(cs){var u=function(p){return new URL(p,location.href).href};
-            if(!OW)OW=await Tesseract.createWorker('tur',1,{workerPath:u('tess/worker.min.js'),corePath:u('tess/'),langPath:u('tess/lang/'),gzip:true,workerBlobURL:false});
-            var R=[];for(var i=0;i<cs.length;i++){$('info').textContent='OCR '+(i+1)+'/'+cs.length+' (ilk seferde yavaş olabilir)';var r=await OW.recognize(cs[i],{},{blocks:true});R.push(r.data)}return R}
-          function words(d){if(d.words)return d.words;var w=[];(d.blocks||[]).forEach(function(b){b.paragraphs.forEach(function(p){p.lines.forEach(function(l){l.words.forEach(function(x){w.push(x)})})})});return w}
-          async function mkPdf(cs,sr){var d=await PDFLib.PDFDocument.create(),font=null,R=null;
-            if(sr){R=await ocr(cs);d.registerFontkit(fontkit);font=await d.embedFont(await (await fetch('fonts/LiberationSans-Regular.ttf')).arrayBuffer(),{subset:true})}
-            for(var i=0;i<cs.length;i++){var c=cs[i],im=await d.embedJpg(await toBytes(c,'image/jpeg')),s=c.height>=c.width?Math.min(595/c.width,842/c.height):Math.min(842/c.width,595/c.height),W=c.width*s,H=c.height*s,pg=d.addPage([W,H]);pg.drawImage(im,{x:0,y:0,width:W,height:H});
-              if(R)words(R[i]).forEach(function(w){try{var b=w.bbox,h=(b.y1-b.y0)*s;pg.drawText(w.text,{x:b.x0*s,y:H-b.y1*s+h*.2,size:Math.max(4,h*.85),font:font,opacity:0})}catch(e){}})}
-            return await d.save()}
-          async function scSave(k){$('sv').style.display='none';var cs=await scFinal(),nm='Tarama_'+stamp();
-            try{
-              if(k=='jpg'){for(var i=0;i<cs.length;i++)await saveFile(nm+'_'+(i+1)+'.jpg','image/jpeg',await toBytes(cs[i],'image/jpeg'));return}
-              if(k=='pdf'||k=='spdf'){var b=await mkPdf(cs,k=='spdf');await saveFile(nm+'.pdf','application/pdf',b);scX(1);await op(new File([b],nm+'.pdf'));return}
-              var R=await ocr(cs);otOpen(R.map(function(d){return d.text}).join('\n\n'),nm);$('info').textContent=''
-            }catch(e){$('info').textContent='Hata: '+e.message}}
-          var otn='';
-          function otOpen(t,nm){otn=nm;$('otx').value=t;$('ot').style.display='flex'}
-          async function mkDocx(ps){var z=new JSZip(),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-            z.file('[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
-            z.file('_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-            z.file('word/document.xml',H+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+ps.map(function(p){return '<w:p><w:r><w:t xml:space="preserve">'+esc(p)+'</w:t></w:r></w:p>'}).join('')+'</w:body></w:document>');
-            return await z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
-          async function otSave(k){var t=$('otx').value,nm=otn||'Metin_'+stamp();
-            if(k=='txt')await saveFile(nm+'.txt','text/plain',new TextEncoder().encode(t));
-            else if(k=='doc')await saveFile(nm+'.docx',MM.docx,await mkDocx(t.split('\n')));
-            else{var rows=t.split('\n').map(function(l){return l.split(/\t|\s{2,}/)}),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Sayfa1');await saveFile(nm+'.xlsx',MM.xlsx,new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}}
+      - name: Android projesini ekle
+        working-directory: app
+        run: |
+          npx cap add android
+          npx cap sync android
 
-           /* ===== v6: yeni sürümler (eski fonksiyonların üstüne yazar) ===== */
-          async function kaydet(){await saveFile(base(cur.n)+'_duzenlendi_'+stamp()+'.'+cur.x,mimeOf(cur.x),curBuf)}
-          function fmPick(){var a=[];SEL.forEach(function(x){a.push('.'+x);if(MM[x])a.push(MM[x])});$('f').accept=a.join(',');$('f').multiple=true;$('f').click()}
-          function fmGo(){$('fm').style.display='none';DEV=[];if(tab=='dev')devScan();rec()}
+      - name: Native ayarlar (eklenti + izinler)
+        working-directory: app/android
+        run: |
+          J=app/src/main/java/com/hakan/okuyucu
+          cp ../payload/MainActivity.java $J/MainActivity.java
+          cp ../payload/OkFiles.java $J/OkFiles.java
+          cp ../payload/MainActivity.basic.txt MainActivity.basic.txt
+          python3 - << 'PYEOF2'
+          p='app/src/main/AndroidManifest.xml'
+          t=open(p,encoding='utf-8').read()
+          f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content"/><data android:scheme="file"/>'
+          for m in ['application/pdf', 'application/epub+zip', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/rtf', 'text/rtf', 'text/plain', 'text/csv', 'text/html', 'image/*']:
+              f+='<data android:mimeType="'+m+'"/>'
+          f+='</intent-filter>'
+          t=t.replace('</activity>',f+'</activity>',1)
+          t=t.replace('<application','<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera" android:required="false"/><uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/><application',1)
+          open(p,'w',encoding='utf-8').write(t)
+          PYEOF2
 
-          /* --- Ana ekran: telefondaki dosyalar --- */
-          var DEV=[],scanning=0,lim=200,tab=(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()=='android')?'dev':'rec';
-          function htab(t){tab=t;$('t1').classList.toggle('on',t=='dev');$('t2').classList.toggle('on',t=='rec');rec()}
-          function rec(){$('dv').style.display=tab=='dev'?'block':'none';$('rc').style.display=tab=='rec'?'block':'none';$('perm').style.display='none';
-            $('emp').innerHTML=tab=='dev'?'Bu türlerde dosya bulunamadı.<br>⚙ Dosya türleri ile türleri değiştirebilirsin.':'Henüz açılmış dosya yok.';
-            $('t1').classList.toggle('on',tab=='dev');$('t2').classList.toggle('on',tab=='rec');
-            if(tab=='dev'){$('rc').innerHTML='';drec();devPerm()}else{$('dv').innerHTML='';$('dsc').textContent='';recOld()}}
-          function devPerm(){if(!window.AndroidFiles)return;if(!AndroidFiles.hasAll()){$('perm').style.display='block';$('emp').style.display='none';return}if(!DEV.length&&!scanning)devScan()}
-          function devScan(){if(!window.AndroidFiles)return;if(!AndroidFiles.hasAll()){$('perm').style.display='block';return}$('perm').style.display='none';scanning=1;$('dsc').textContent='Dosyalar taranıyor...';AndroidFiles.startScan(SEL.join(','))}
-          window.onScan=function(a){scanning=0;DEV=a;$('dsc').textContent='';if(!mode&&tab=='dev')drec()};
-          document.addEventListener('visibilitychange',function(){if(!document.hidden&&!mode&&tab=='dev')devScan()});
-          function fsz(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
-          function drec(){var q=($('hs').value||'').toLowerCase(),r=$('dv');r.innerHTML='';
-            var a=DEV.filter(function(f){var x=f.n.split('.').pop().toLowerCase();return SEL.indexOf(x)>-1&&(flt=='all'||cat(x)==flt)&&f.n.toLowerCase().indexOf(q)>-1}).sort(function(x,y){return y.m-x.m});
-            $('emp').style.display=(a.length||scanning||$('perm').style.display=='block')?'none':'block';
-            a.slice(0,lim).forEach(function(f){var x=f.n.split('.').pop().toLowerCase(),d=document.createElement('div');d.className='it';
-              d.innerHTML='<div class="bd" style="background:'+col(x)+'">'+esc(x.toUpperCase().slice(0,4))+'</div><button class="nm"><b>'+esc(f.n)+'</b><span>'+esc(f.p.split('/').slice(-2,-1)[0]||'')+' · '+fsz(f.s)+' · '+new Date(f.m).toLocaleDateString('tr-TR')+'</span></button>';
-              d.querySelector('.nm').onclick=function(){opPath(f)};r.appendChild(d)});
-            if(a.length>lim){var m=document.createElement('button');m.textContent='Daha fazla ('+(a.length-lim)+')';m.style.cssText='width:100%;padding:12px';m.onclick=function(){lim+=200;drec()};r.appendChild(m)}}
-          async function opPath(f){$('info').textContent='Açılıyor...';
-            try{var u=(window.Capacitor&&Capacitor.convertFileSrc)?Capacitor.convertFileSrc('file://'+f.p):'/_capacitor_file_'+f.p;var b=await (await fetch(u)).blob();await op(new File([b],f.n))}catch(e){$('info').textContent='Hata: '+e.message}}
+      - name: APK derle (tam sürüm, olmazsa temel sürüm)
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          PAT="error:|FAILED|What went wrong|Execution failed|cannot find symbol"
+          if ./gradlew assembleDebug --no-daemon > ../build-full.log 2>&1; then
+            echo "TAM SURUM DERLENDI" > ../derleme-ozeti.txt
+          else
+            echo "TAM SURUM DERLENEMEDI. Hata ozeti:" > ../derleme-ozeti.txt
+            grep -n -E "$PAT" -A4 ../build-full.log | head -80 >> ../derleme-ozeti.txt
+            echo "--- TEMEL SURUM DENENIYOR (telefon taramasi olmadan) ---" >> ../derleme-ozeti.txt
+            rm -f app/src/main/java/com/hakan/okuyucu/OkFiles.java
+            cp MainActivity.basic.txt app/src/main/java/com/hakan/okuyucu/MainActivity.java
+            if ./gradlew assembleDebug --no-daemon > ../build-basic.log 2>&1; then
+              echo "TEMEL SURUM DERLENDI" >> ../derleme-ozeti.txt
+            else
+              echo "TEMEL SURUM DE DERLENEMEDI" >> ../derleme-ozeti.txt
+              grep -n -E "$PAT" -A4 ../build-basic.log | head -80 >> ../derleme-ozeti.txt
+              cat ../derleme-ozeti.txt
+              exit 1
+            fi
+          fi
+          cat ../derleme-ozeti.txt
 
-          /* --- Yazı tipi listesi (kitap modu) --- */
-          var FONTS=[['Georgia (serif)','serif'],['Sans (sistem)','sans'],['Monospace','monospace'],['Merriweather','Merriweather,serif'],['Lora','Lora,serif'],['Literata','Literata,serif'],['Noto Serif','"Noto Serif",serif'],['Source Serif 4','"Source Serif 4",serif'],['Open Sans','"Open Sans",sans-serif'],['Roboto','Roboto,sans-serif'],['Atkinson Hyperlegible','"Atkinson Hyperlegible",sans-serif'],['Liberation Serif (Times)','"Liberation Serif",serif'],['Liberation Sans (Arial)','"Liberation Sans",sans-serif'],['Carlito (Calibri)','Carlito,sans-serif']];
-          function ffOpen(){var h=$('ffl');h.innerHTML='';
-            FONTS.forEach(function(f){var b=document.createElement('button');b.style.cssText='display:block;width:100%;text-align:left;padding:12px;margin-bottom:6px;border-radius:12px;background:var(--bg);font-size:18px;font-family:'+(f[1]=='serif'?'Georgia,serif':f[1]=='sans'?'sans-serif':f[1]);
-              b.innerHTML=esc(f[0])+'<br><small style="opacity:.7">Aa Çç Ğğ İı Öö Şş Üü — Hızlı kahverengi tilki</small>';if(S.ff==f[1])b.style.outline='2px solid var(--ac)';
-              b.onclick=function(){ch('ff',f[1]);$('ff').style.display='none'};h.appendChild(b)});$('ff').style.display='flex'}
+      - name: Surum olarak yayinla (APK dogrudan indirilebilir)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk Okuyucu.apk
+          ls -la Okuyucu.apk
+          gh release delete son-surum --yes --cleanup-tag || true
+          if gh release create son-surum Okuyucu.apk --target "$GITHUB_SHA" --title "Okuyucu (son surum)" --notes "Her derlemede guncellenir. Okuyucu.apk dosyasina dokunup indir."; then
+            URL="https://github.com/$GITHUB_REPOSITORY/releases/download/son-surum/Okuyucu.apk"
+            echo "APK INDIRME BAGLANTISI: $URL"
+            echo "::notice title=APK hazir::$URL"
+            { echo "## APK hazir"; echo ""; echo "[Okuyucu.apk indir]($URL)"; echo ""; echo "Boyut: $(du -h Okuyucu.apk | cut -f1)"; echo ""; echo "Chrome'da ac. Uyari cikarsa Yine de indir / Keep de."; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "SURUM OLUSTURULAMADI. Repo Settings > Actions > General > Workflow permissions: Read and write permissions sec, kaydet, sonra Re-run all jobs."
+            exit 1
+          fi
 
-          /* --- Bul & Değiştir: önce bul, sonra tek tek ya da tümünü değiştir --- */
-          var lastAc=false;
-          function ts(){var b=$('sb');b.classList.remove('rm');b.style.display=b.style.display=='flex'?'none':'flex';if(b.style.display=='flex')$('q').focus()}
-          function rdlg(){var b=$('sb');b.classList.add('rm');b.style.display='flex';ui(true);$('q').focus()}
-          function dsearch(root,q,cs,ac){var out=[];blocks(root).forEach(function(b){var w=document.createTreeWalker(b,4),ns=[],full='',n;
-              while((n=w.nextNode())){ns.push({n:n,s:full.length,l:n.nodeValue.length});full+=n.nodeValue}
-              var ms=findAll(full,q,cs,ac);
-              for(var k=ms.length-1;k>=0;k--){var s0=ms[k],e0=s0+q.length,g=[];
-                ns.forEach(function(o){var a=Math.max(s0,o.s),z=Math.min(e0,o.s+o.l);if(z<=a)return;var t=o.n;
-                  if(a-o.s>0)t=t.splitText(a-o.s);if(z-a<t.nodeValue.length)t.splitText(z-a);var mk=document.createElement('mark');mk.className='hl2';t.parentNode.replaceChild(mk,t);mk.appendChild(t);g.push(mk)});
-                out.push({els:g})}});
-            out.sort(function(x,y){return x.els[0].compareDocumentPosition(y.els[0])&2?1:-1});return out}
-          async function sr(keep){var q=$('q').value;if(!q.trim())return;clearHl();hits=[];hi=0;acNote='';var cs=$('r3').checked;
-            for(var pass=0;pass<2&&!hits.length;pass++){var ac=pass==1||$('r4').checked;
-              if(mode=='pdf'){
-                for(var n=1;n<=pdf.numPages&&hits.length<800;n++){$('info').textContent='Aranıyor '+n+'/'+pdf.numPages;var D=await pdata(n);
-                  D.PS.forEach(function(p){var tx=p.map(function(s){return s.text}),full=tx.join(' '),ls=[],c=0;tx.forEach(function(t){ls.push(c);c+=t.length+1});
-                    findAll(full,q,cs,ac).forEach(function(st){var els=[];
-                      p.forEach(function(s,i){var lo=Math.max(st,ls[i]),h2=Math.min(st+q.length,ls[i]+tx[i].length);if(h2<=lo)return;
-                        var r=vpRect(D.vp,[xAt(s,lo-ls[i]),s.y-.22*s.sz,xAt(s,h2-ls[i]),s.y+.88*s.sz]),e=document.createElement('i');e.className='hl';
-                        e.style.cssText='left:'+(Math.min(r[0],r[2])/D.vp.width*100)+'%;top:'+(Math.min(r[1],r[3])/D.vp.height*100)+'%;width:'+(Math.abs(r[2]-r[0])/D.vp.width*100)+'%;height:'+(Math.abs(r[3]-r[1])/D.vp.height*100)+'%';
-                        $('pw').children[n-1].appendChild(e);els.push(e)});
-                      if(els.length)hits.push({els:els})})})}}
-              else hits=dsearch(mode=='book'?$('bkc'):$('paper'),q,cs,ac);
-              if(hits.length){lastAc=ac;if(ac&&!$('r4').checked)acNote=' (Türkçe karakter farkı yok sayıldı)'}}
-            if(!hits.length){$('info').textContent='"'+q+'" bulunamadı';return}
-            if(keep!=null){hi=Math.min(keep,hits.length-1);gh(0)}else gh(0,1)}
-          async function runRep(only){var a=$('q').value,b=$('q2').value;if(!a)return;
-            if(!hits.length){await sr();if(!hits.length)return}
-            $('info').textContent='Değiştiriliyor...';
-            try{var r=await doRep(a,b,$('r3').checked,$('r4').checked||lastAc,only);
-              if(!r.n){$('info').textContent='Değiştirilecek yer bulunamadı';return}
-              var keep=hi,nf=new File([r.bytes],cur.n);nf.__ed=r.edits||curBuf.__ed;hist.push(curBuf);await op(nf,1);
-              $('sb').style.display='flex';ui(true);
-              if(only)await sr(keep);else{hits=[];clearHl()}
-              $('info').textContent=r.n+' yer değiştirildi'+(r.m?' ('+r.m+')':'')+(r.w?' ⚠ '+r.w:'')+' — ⋮ → Kaydet'}
-            catch(e){$('info').textContent='Hata: '+e.message}}
-          function rone(){if(!hits.length){$('info').textContent='Önce Ara\'ya bas';return}runRep(hi+1)}
-          function rall(){runRep(0)}
-          function pick(ms,st){return ms.filter(function(m){st.k++;return!st.o||st.k==st.o})}
-          async function doRep(a,b,cs,ac,only){var x=cur.x,n=0,st={k:0,o:only||0};
-            if(x=='pdf')return await pdfRep(a,b,cs,ac,only);
-            if(x=='docx')return await ooxml(a,b,cs,ac,only,/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/,'w:p','w:t');
-            if(x=='pptx')return await ooxml(a,b,cs,ac,only,/^ppt\/slides\/slide\d+\.xml$/,'a:p','a:t');
-            if(x=='xlsx')return await xlsxRep(a,b,cs,ac,only);
-            var rp=function(t){var ms=pick(findAll(t,a,cs,ac),st);if(!ms.length)return t;n+=ms.length;return splice(t,ms,a.length,esc(b))};
-            var tnodes=function(t){return t.replace(/>([^<]+)</g,function(m0,t2){return '>'+rp(t2)+'<'})};
-            if(x=='epub'){if(only)throw new Error('EPUB\'te yalnızca "Tümü" kullanılabilir');var z=await JSZip.loadAsync(curBuf);
-              for(var f of Object.keys(z.files).filter(function(k){return /\.x?html?$/i.test(k)}))z.file(f,tnodes(await z.file(f).async('string')));
-              return{bytes:await z.generateAsync({type:'uint8array',compression:'STORE'}),n:n}}
-            var t=decT(curBuf);
-            if(x=='html'||x=='htm'||x=='fb2')t=tnodes(t);else{var ms=pick(findAll(t,a,cs,ac),st);n=ms.length;t=splice(t,ms,a.length,b)}
-            return{bytes:new TextEncoder().encode(t),n:n}}
-          async function ooxml(a,b,cs,ac,only,files,pt,tt){
-            var z=await JSZip.loadAsync(curBuf),n=0,st={k:0,o:only||0};
-            var fl=Object.keys(z.files).filter(function(k){return files.test(k)}).sort(function(p,q){return (q.indexOf('document.xml')>-1)-(p.indexOf('document.xml')>-1)||p.localeCompare(q,undefined,{numeric:true})});
-            for(var f of fl){
-              var d=new DOMParser().parseFrom
+      - name: Artifact olarak yukle (yedek)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Okuyucu-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Derleme kaydini yukle
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: derleme-kaydi
+          path: |
+            app/derleme-ozeti.txt
+            app/build-full.log
+            app/build-basic.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Surum durumu ozeti
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo ""; echo "### Surum durumu"; gh release view son-surum --json tagName,publishedAt,assets --jq '"Etiket: \(.tagName)  Tarih: \(.publishedAt)\n" + (.assets | map("- \(.name) (\(.size/1048576|floor) MB)") | join("\n"))' 2>&1 || echo "Henuz surum yok (APK adimi basarisiz olmus olabilir)"; } >> "$GITHUB_STEP_SUMMARY"
+
+# === DOSYA SONU v10 ===
+
